@@ -32,8 +32,8 @@ public class ResourceController : Controller
     [Authorize(Roles = RoleNames.PublicActor + "," + RoleNames.Admin)]
     public async Task<IActionResult> Index(string? q, string? category, string? status, string? area, string? sort)
     {
-        var entities = await _repo.GetAllAsync();
-        var all = entities.Select(ToModel).ToList();
+        var entities = await _repo.GetFilteredAsync(q, category, status, area, sort);
+        var options = await _repo.GetFilterOptionsAsync();
 
         var model = new ResourceIndexViewModel
         {
@@ -42,17 +42,12 @@ public class ResourceController : Controller
             Status = status,
             Area = area,
             Sort = sort,
-            CategoryOptions = all
-                .Where(r => r.CategoryName != null)
-                .Select(r => r.CategoryName!)
-                .Distinct()
-                .OrderBy(c => c)
-                .ToList(),
-            StatusOptions = all.Select(r => r.Status).Distinct().OrderBy(s => s).ToList(),
-            AreaOptions = all.Select(r => r.Area).Distinct().OrderBy(a => a).ToList()
+            CategoryOptions = options.Categories,
+            StatusOptions = options.Statuses,
+            AreaOptions = options.Areas
         };
 
-        model.Resources = FilterResources(all, q, category, status, area, sort).ToList();
+        model.Resources = entities.Select(ToModel).ToList();
         return View(model);
     }
 
@@ -61,55 +56,12 @@ public class ResourceController : Controller
     [Authorize(Roles = RoleNames.PublicActor + "," + RoleNames.Admin)]
     public async Task<IActionResult> ExportExcel(string? q, string? category, string? status, string? area, string? sort)
     {
-        var all = (await _repo.GetAllAsync()).Select(ToModel);
-        var resources = FilterResources(all, q, category, status, area, sort)
-            .Where(r => r.Status == "Tilgjengelig").ToList();
+        var entities = await _repo.GetFilteredAsync(q, category, status, area, sort, availableOnly: true);
+        var resources = entities.Select(ToModel).ToList();
         var exportedAt = DateTimeOffset.UtcNow;
         var bytes = _202Oppgave.Services.ResourceExcelExport.Create(resources, exportedAt);
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"ressurser-{exportedAt:yyyyMMdd-HHmmss}.xlsx");
-    }
-
-    /// Bruker samme søk, filterverdier og sortering for ressursoversikten og eksporten.
-    private static IEnumerable<ResourceModel> FilterResources(IEnumerable<ResourceModel> all,
-        string? q, string? category, string? status, string? area, string? sort)
-    {
-
-        IEnumerable<Models.Resource> result = all;
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var search = q.Trim().ToLower();
-            result = result.Where(r =>
-                r.Type.ToLower().Contains(search) ||
-                (r.Description ?? "").ToLower().Contains(search) ||
-                r.Area.ToLower().Contains(search) ||
-                (r.OwnerName ?? "").ToLower().Contains(search));
-        }
-
-        if (!string.IsNullOrWhiteSpace(category))
-        {
-            result = result.Where(r => r.CategoryName == category);
-        }
-
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            result = result.Where(r => r.Status == status);
-        }
-
-        if (!string.IsNullOrWhiteSpace(area))
-        {
-            result = result.Where(r => r.Area == area);
-        }
-
-        result = sort switch
-        {
-            "category" => result.OrderBy(r => r.CategoryName),
-            "area" => result.OrderBy(r => r.Area),
-            _ => result.OrderByDescending(r => r.Id)
-        };
-
-        return result;
     }
 
     [Authorize(Roles = RoleNames.ResourceProvider + "," + RoleNames.Admin)]

@@ -7,6 +7,7 @@ using _202Oppgave.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Hosting;
 using Xunit;
+using Moq;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 
@@ -33,6 +34,22 @@ public class ResourceControllerTests
         public Task<List<Resource>> GetAllAsync()
         {
             return Task.FromResult(Resources.ToList());
+        }
+
+        public Task<List<Resource>> GetFilteredAsync(
+            string? q,
+            string? category,
+            string? status,
+            string? area,
+            string? sort,
+            bool availableOnly = false)
+        {
+            throw new NotSupportedException("Filtrering testes med et eget repository-oppsett.");
+        }
+
+        public Task<(List<string> Categories, List<string> Statuses, List<string> Areas)> GetFilterOptionsAsync()
+        {
+            throw new NotSupportedException("Filtervalg testes med et eget repository-oppsett.");
         }
 
         public Task<Resource?> GetByIdAsync(int id)
@@ -165,100 +182,67 @@ public class ResourceControllerTests
         Assert.Empty(repository.Resources);
     }
 
-[Fact]
-public async Task Index_Search_ShouldReturnMatchingResources()
-{
-    var repository = new FakeResourceRepository();
-
-    repository.Resources.Add(new Resource
+    [Theory]
+    [InlineData("generator", null, null, null, null)]
+    [InlineData(null, "Utstyr", null, null, "category")]
+    [InlineData(null, null, "Tilgjengelig", null, null)]
+    [InlineData(null, null, null, "Grimstad", "area")]
+    [InlineData("generator", "Utstyr", "Tilgjengelig", "Grimstad", "area")]
+    public async Task Index_ShouldPassFiltersToRepositoryAndKeepAllFilterOptions(
+        string? q,
+        string? category,
+        string? status,
+        string? area,
+        string? sort)
     {
-        Id = 1,
-        Type = "Generator",
-        Name = "Kristiansand"
-    });
+        var repository = new Mock<IResourceRepository>(MockBehavior.Strict);
+        repository.Setup(r => r.GetFilteredAsync(q, category, status, area, sort, false))
+            .ReturnsAsync(new List<Resource>
+            {
+                new() { Id = 7, Type = "Generator", Name = "Grimstad" }
+            });
+        var categories = new List<string> { "Transport", "Utstyr" };
+        var statuses = new List<string> { "Reservert", "Tilgjengelig" };
+        var areas = new List<string> { "Grimstad", "Kristiansand" };
+        repository.Setup(r => r.GetFilterOptionsAsync())
+            .ReturnsAsync((categories, statuses, areas));
+        var controller = new ResourceController(repository.Object, null!);
 
-    repository.Resources.Add(new Resource
+        var result = await controller.Index(q, category, status, area, sort);
+
+        var model = Assert.IsType<ResourceIndexViewModel>(Assert.IsType<ViewResult>(result).Model);
+        Assert.Equal(7, Assert.Single(model.Resources).Id);
+        Assert.Equal(q, model.Q);
+        Assert.Equal(category, model.Category);
+        Assert.Equal(status, model.Status);
+        Assert.Equal(area, model.Area);
+        Assert.Equal(sort, model.Sort);
+        Assert.Equal(categories, model.CategoryOptions);
+        Assert.Equal(statuses, model.StatusOptions);
+        Assert.Equal(areas, model.AreaOptions);
+        repository.VerifyAll();
+        repository.Verify(r => r.GetAllAsync(), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Tilgjengelig")]
+    [InlineData("Reservert")]
+    public async Task ExportExcel_ShouldRequestAvailableResourcesWithSelectedFilters(string? status)
     {
-        Id = 2,
-        Type = "Drikkevann",
-        Name = "Grimstad"
-    });
+        var repository = new Mock<IResourceRepository>(MockBehavior.Strict);
+        repository.Setup(r => r.GetFilteredAsync("generator", "Utstyr", status, "Grimstad", "area", true))
+            .ReturnsAsync(new List<Resource>());
+        var controller = new ResourceController(repository.Object, null!);
 
-    var controller = new ResourceController(repository, null!);
+        var result = await controller.ExportExcel("generator", "Utstyr", status, "Grimstad", "area");
 
-    var result = await controller.Index(
-        "generator", null, null, null, null);
-
-    var view = Assert.IsType<ViewResult>(result);
-    var model = Assert.IsType<ResourceIndexViewModel>(view.Model);
-
-    var resource = Assert.Single(model.Resources);
-    Assert.Equal("Generator", resource.Type);
-}
-
-[Fact]
-public async Task Index_FilterByArea_ShouldReturnCorrectResources()
-{
-    var repository = new FakeResourceRepository();
-
-    repository.Resources.Add(new Resource
-    {
-        Id = 1,
-        Type = "Generator",
-        Name = "Kristiansand"
-    });
-
-    repository.Resources.Add(new Resource
-    {
-        Id = 2,
-        Type = "Drikkevann",
-        Name = "Grimstad"
-    });
-
-    var controller = new ResourceController(repository, null!);
-
-    var result = await controller.Index(
-        null, null, null, "Grimstad", null);
-
-    var view = Assert.IsType<ViewResult>(result);
-    var model = Assert.IsType<ResourceIndexViewModel>(view.Model);
-
-    var resource = Assert.Single(model.Resources);
-    Assert.Equal("Grimstad", resource.Area);
-}
-
-[Fact]
-public async Task Index_FilterByStatus_ShouldReturnCorrectResources()
-{
-    var repository = new FakeResourceRepository();
-
-    repository.Resources.Add(new Resource
-    {
-        Id = 1,
-        Type = "Generator",
-        Name = "Kristiansand",
-        Status = "Tilgjengelig"
-    });
-
-    repository.Resources.Add(new Resource
-    {
-        Id = 2,
-        Type = "Drikkevann",
-        Name = "Grimstad",
-        Status = "Utilgjengelig"
-    });
-
-    var controller = new ResourceController(repository, null!);
-
-    var result = await controller.Index(
-        null, null, "Tilgjengelig", null, null);
-
-    var view = Assert.IsType<ViewResult>(result);
-    var model = Assert.IsType<ResourceIndexViewModel>(view.Model);
-
-    var resource = Assert.Single(model.Resources);
-    Assert.Equal("Tilgjengelig", resource.Status);
-}
+        var file = Assert.IsType<FileContentResult>(result);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file.ContentType);
+        Assert.NotEmpty(file.FileContents);
+        repository.VerifyAll();
+        repository.Verify(r => r.GetAllAsync(), Times.Never);
+    }
 
 [Fact]
 public async Task Edit_ExistingResource_ShouldUpdateResource()

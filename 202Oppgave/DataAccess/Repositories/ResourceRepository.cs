@@ -35,6 +35,86 @@ public class ResourceRepository : IResourceRepository
             .ToListAsync();
     }
 
+    /// Filtrene bygges før ToListAsync, slik at databasen filtrerer og sorterer før data hentes.
+    public async Task<List<Resource>> GetFilteredAsync(
+        string? q,
+        string? category,
+        string? status,
+        string? area,
+        string? sort,
+        bool availableOnly = false)
+    {
+        IQueryable<Resource> query = _context.Resources
+            .AsNoTracking()
+            .Include(r => r.Category)
+            .Include(r => r.User);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var search = q.Trim().ToLower();
+            query = query.Where(r =>
+                r.Type.ToLower().Contains(search) ||
+                (r.Description ?? "").ToLower().Contains(search) ||
+                r.Name.ToLower().Contains(search) ||
+                ((r.User != null ? r.User.FullName : null) ?? r.OwnerName ?? "")
+                    .ToLower().Contains(search));
+        }
+
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            query = query.Where(r => r.Category != null && r.Category.Name == category);
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            query = query.Where(r => r.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(area))
+        {
+            query = query.Where(r => r.Name == area);
+        }
+
+        if (availableOnly)
+        {
+            query = query.Where(r => r.Status == "Tilgjengelig");
+        }
+
+        query = sort switch
+        {
+            "category" => query.OrderBy(r => r.Category != null ? r.Category.Name : null),
+            "area" => query.OrderBy(r => r.Name),
+            _ => query.OrderByDescending(r => r.Id)
+        };
+
+        return await query.ToListAsync();
+    }
+
+    /// Henter bare unike filterverdier fra alle ressurser, uavhengig av de valgte filtrene.
+    public async Task<(List<string> Categories, List<string> Statuses, List<string> Areas)> GetFilterOptionsAsync()
+    {
+        var categories = await _context.Resources
+            .Where(r => r.Category != null && r.Category.Name != null)
+            .Select(r => r.Category!.Name)
+            .Distinct()
+            .OrderBy(name => name)
+            .ToListAsync();
+
+        var statuses = await _context.Resources
+            .Select(r => r.Status)
+            .Distinct()
+            .OrderBy(status => status)
+            .ToListAsync();
+
+        var areas = await _context.Resources
+            .Select(r => r.Name)
+            .Distinct()
+            .OrderBy(area => area)
+            .ToListAsync();
+
+        return (categories, statuses, areas);
+    }
+
     public async Task<Resource?> GetByIdAsync(int id)
     {
         return await _context.Resources

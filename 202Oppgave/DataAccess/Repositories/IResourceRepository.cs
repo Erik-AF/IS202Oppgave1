@@ -12,6 +12,16 @@ public interface IResourceRepository
     /// Henter alle ressurser med kategori og eierdata.
     Task<List<Resource>> GetAllAsync();
 
+    Task<List<Resource>> GetFilteredAsync(
+        string? q,
+        string? category,
+        string? status,
+        string? area,
+        string? sort,
+        bool availableOnly = false);
+
+    Task<(List<string> Categories, List<string> Statuses, List<string> Areas)> GetFilterOptionsAsync();
+
     Task<Resource?> GetByIdAsync(int id);
 
     /// Henter brukerens ressurser med kategori, sortert etter synkende ID.
