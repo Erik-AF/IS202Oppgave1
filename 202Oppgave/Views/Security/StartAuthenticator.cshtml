@@ -1,55 +1,35 @@
-﻿@model _202Oppgave.ViewModels.Account.ConfirmPasswordViewModel
+@model _202Oppgave.ViewModels.Account.ConfirmPasswordViewModel
 
 @{
     ViewData["Title"] = "Aktiver tofaktorautentisering";
 }
 
-<section class="auth-card">
+@section Head {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/security.css" asp-append-version="true" />
+}
 
-    <div class="auth-heading">
+<section class="security-page container" aria-labelledby="security-title">
+    <header>
+        <p>SIKKERHET</p>
+        <h1 id="security-title" class="page-title">Aktiver tofaktorautentisering</h1>
+        <p class="page-lead">Bekreft passordet ditt før du fortsetter.</p>
+    </header>
 
-        <p class="auth-eyebrow">SIKKERHET</p>
+    <form asp-controller="Security" asp-action="StartAuthenticator" method="post" class="card">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
-        <h1>Aktiver tofaktorautentisering</h1>
-
-        <p>
-            Bekreft passordet ditt før du fortsetter.
-        </p>
-
-    </div>
-
-    <form asp-controller="Security"
-          asp-action="StartAuthenticator"
-          method="post">
-
-        <div asp-validation-summary="ModelOnly"
-             class="auth-validation"></div>
-
-        <div class="auth-field">
-
+        <div class="form-field">
             <label asp-for="Password"></label>
-
-            <input asp-for="Password"
-                   type="password"
-                   autocomplete="current-password" />
-
-            <span asp-validation-for="Password"
-                  class="auth-validation"></span>
-
+            <input asp-for="Password" type="password" autocomplete="current-password" class="form-control" />
+            <span asp-validation-for="Password" class="text-danger"></span>
         </div>
 
-        <button type="submit" class="auth-submit">
-            Fortsett
-        </button>
-
+        <div class="form-actions">
+            <a asp-action="Index" class="btn btn-secondary">Avbryt</a>
+            <button type="submit" class="btn">Fortsett</button>
+        </div>
     </form>
-
-    <div class="auth-bottom">
-
-        <a asp-action="Index">Avbryt</a>
-
-    </div>
-
 </section>
 
 @section Scripts {

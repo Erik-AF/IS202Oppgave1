@@ -1,88 +1,48 @@
-﻿@model _202Oppgave.ViewModels.Account.LoginWith2faViewModel
+@model _202Oppgave.ViewModels.Account.LoginWith2faViewModel
 
 @{
     ViewData["Title"] = "Tofaktorautentisering";
 }
 
-<section class="auth-card auth-card--login"
-         aria-labelledby="auth-title">
+@section Head {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/security.css" asp-append-version="true" />
+}
 
-    <div class="auth-heading">
+<section class="security-page container" aria-labelledby="security-title">
+    <header>
+        <p>SIKKER INNLOGGING</p>
+        <h1 id="security-title" class="page-title">Tofaktorautentisering</h1>
+        <p class="page-lead">Åpne autentiseringsappen din og skriv inn den sekssifrede sikkerhetskoden.</p>
+    </header>
 
-        <p class="auth-eyebrow">SIKKER INNLOGGING</p>
-
-        <h1 id="auth-title">Tofaktorautentisering</h1>
-
-        <p>
-            Åpne autentiseringsappen din og skriv inn
-            den sekssifrede sikkerhetskoden.
-        </p>
-
-    </div>
-
-    <form asp-controller="Account"
-          asp-action="LoginWith2fa"
-          method="post">
-
+    <form asp-controller="Account" asp-action="LoginWith2fa" method="post" class="card">
         <input asp-for="ReturnUrl" type="hidden" />
         <input asp-for="RememberMe" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
-        <div asp-validation-summary="ModelOnly"
-             class="auth-validation"
-             role="alert">
-        </div>
-
-        <div class="auth-field">
-
+        <div class="form-field">
             <label asp-for="Code"></label>
-
-            <div class="auth-input-wrap">
-
-                <input asp-for="Code"
-                       type="text"
-                       inputmode="numeric"
-                       autocomplete="one-time-code"
-                       maxlength="6"
-                       placeholder="000000"
-                       autofocus />
-
-            </div>
-
-            <span asp-validation-for="Code"
-                  class="auth-validation">
-            </span>
-
+            <input asp-for="Code"
+                   type="text"
+                   inputmode="numeric"
+                   autocomplete="one-time-code"
+                   maxlength="6"
+                   placeholder="000000"
+                   class="form-control"
+                   autofocus />
+            <span asp-validation-for="Code" class="text-danger"></span>
         </div>
-
-        <button type="submit" class="auth-submit">
-            Bekreft og logg inn
-        </button>
-
-    </form>
-
-    <div class="auth-bottom">
 
         <a asp-controller="Account"
            asp-action="LoginWithRecoveryCode"
-           asp-route-returnUrl="@Model.ReturnUrl">
+           asp-route-returnUrl="@Model.ReturnUrl">Bruk gjenopprettingskode</a>
 
-            Bruk gjenopprettingskode
-
-        </a>
-
-    </div>
-
-    <div class="auth-bottom">
-
-        <a asp-controller="Account"
-           asp-action="Login">
-
-            Tilbake til innlogging
-
-        </a>
-
-    </div>
-
+        <div class="form-actions">
+            <a asp-controller="Account" asp-action="Login" class="btn btn-secondary">Tilbake til innlogging</a>
+            <button type="submit" class="btn">Bekreft og logg inn</button>
+        </div>
+    </form>
 </section>
 
 @section Scripts {
