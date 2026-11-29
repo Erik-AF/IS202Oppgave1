@@ -42,7 +42,7 @@
                 <a asp-controller="Security" asp-action="GenerateRecoveryCodes" class="btn">Generer nye gjenopprettingskoder</a>
                 @if (!Model.Is2faRequired)
                 {
-                    <a asp-controller="Security" asp-action="Disable2fa" class="btn btn-secondary">Deaktiver tofaktorautentisering</a>
+                    <a asp-controller="Security" asp-action="Disable2fa" class="btn btn-outline-danger">Deaktiver tofaktorautentisering</a>
                 }
             </div>
         }
