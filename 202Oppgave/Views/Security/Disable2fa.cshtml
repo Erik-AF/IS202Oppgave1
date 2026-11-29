@@ -1,78 +1,53 @@
-﻿@model _202Oppgave.ViewModels.Account.ConfirmPasswordViewModel
+@model _202Oppgave.ViewModels.Account.ConfirmPasswordViewModel
 
 @{
     ViewData["Title"] = "Deaktiver tofaktorautentisering";
 }
 
-<section class="auth-card">
+@section Head {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/security.css" asp-append-version="true" />
+}
 
-    <div class="auth-heading">
+<section class="security-page container" aria-labelledby="security-title">
+    <header>
+        <p>SIKKERHET</p>
+        <h1 id="security-title" class="page-title">Deaktiver tofaktorautentisering</h1>
+    </header>
 
-        <p class="auth-eyebrow">SIKKERHET</p>
-
-        <h1>Deaktiver tofaktorautentisering</h1>
-
-    </div>
-
-    <div class="alert alert-warning">
-
-        Kontoen din vil være mindre beskyttet dersom
-        du deaktiverer tofaktorautentisering.
-
-        Eksisterende gjenopprettingskoder vil bli ugyldige.
-
-    </div>
-
-    <form asp-controller="Security"
-          asp-action="Disable2fa"
-          method="post">
-
-        <div asp-validation-summary="ModelOnly"
-             class="auth-validation"></div>
-
-        <div class="auth-field">
-
-            <label asp-for="Password"></label>
-
-            <input asp-for="Password"
-                   type="password"
-                   autocomplete="current-password" />
-
-            <span asp-validation-for="Password"
-                  class="auth-validation"></span>
-
+    <form asp-controller="Security" asp-action="Disable2fa" method="post" class="card">
+        <div class="alert alert-warning" role="alert">
+            Kontoen din vil være mindre beskyttet dersom du deaktiverer tofaktorautentisering.
+            Eksisterende gjenopprettingskoder vil bli ugyldige.
         </div>
 
-        <div class="auth-field">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
+        <div class="form-field">
+            <label asp-for="Password"></label>
+            <input asp-for="Password"
+                   type="password"
+                   autocomplete="current-password"
+                   class="form-control" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+
+        <div class="form-field">
             <label asp-for="Code"></label>
-
             <input asp-for="Code"
                    type="text"
                    inputmode="numeric"
                    autocomplete="one-time-code"
-                   maxlength="6" />
-
-            <span asp-validation-for="Code"
-                  class="auth-validation"></span>
-
+                   maxlength="6"
+                   class="form-control" />
+            <span asp-validation-for="Code" class="text-danger"></span>
         </div>
 
-        <button type="submit"
-                class="btn btn-danger w-100">
-
-            Deaktiver tofaktorautentisering
-
-        </button>
-
+        <div class="form-actions">
+            <a asp-action="Index" class="btn btn-secondary">Avbryt</a>
+            <button type="submit" class="btn btn-outline-danger">Deaktiver tofaktorautentisering</button>
+        </div>
     </form>
-
-    <div class="auth-bottom">
-
-        <a asp-action="Index">Avbryt</a>
-
-    </div>
-
 </section>
 
 @section Scripts {

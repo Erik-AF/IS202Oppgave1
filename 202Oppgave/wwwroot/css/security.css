@@ -66,3 +66,13 @@
         grid-row: 1;
     }
 }
+
+.security-page .btn-outline-danger {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--red);
+}
+
+.security-page .btn-outline-danger:hover {
+    background: #fbe9e7;
+}
