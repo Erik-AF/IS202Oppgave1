@@ -490,5 +490,37 @@ public async Task Delete_NonExistingResource_ShouldReturnNotFound()
         Assert.IsType<RedirectToActionResult>(result);
         Assert.Empty(repository.Resources);
     }
+    
+    
+    // En provider som sletter sin egen ressurs, skal havne på Min side
+    [Fact]
+    public async Task Delete_AsProvider_ShouldRedirectToMinSide()
+    {
+        var repository = CreateRepositoryWithOwnedResource();
+
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, "user-123"),
+            new Claim(ClaimTypes.Role, RoleNames.ResourceProvider)
+        };
+
+        var controller = new ResourceController(repository, null!)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"))
+                }
+            }
+        };
+
+        var result = await controller.Delete(1);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.Equal("ResourceProvider", redirect.ControllerName);
+        Assert.Empty(repository.Resources);
+    }
 
 }
