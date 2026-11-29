@@ -263,7 +263,7 @@
             </div>
         }
 
-        else if (IsActive("Account"))
+        else if (IsActive("Account") && !action.Equals("LoginWith2fa", StringComparison.OrdinalIgnoreCase))
         {
             <div class="container account-shell">
 

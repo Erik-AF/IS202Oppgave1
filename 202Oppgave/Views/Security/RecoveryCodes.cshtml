@@ -1,69 +1,40 @@
-﻿@model _202Oppgave.ViewModels.Account.RecoveryCodesViewModel
+@model _202Oppgave.ViewModels.Account.RecoveryCodesViewModel
 
 @{
     ViewData["Title"] = "Gjenopprettingskoder";
 }
 
-<section class="auth-card">
+@section Head {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/security.css" asp-append-version="true" />
+}
 
-    <div class="auth-heading">
+<section class="security-page container" aria-labelledby="security-title">
+    <header>
+        <p>SIKKERHET</p>
+        <h1 id="security-title" class="page-title">Gjenopprettingskoder</h1>
+        <p class="page-lead">Oppbevar disse kodene på et sikkert sted.</p>
+    </header>
 
-        <p class="auth-eyebrow">SIKKERHET</p>
-
-        <h1>Gjenopprettingskoder</h1>
-
-        <p>
-            Oppbevar disse kodene på et sikkert sted.
-        </p>
-
-    </div>
-
-    @if (ViewData["SecurityWarning"] is string warning)
-    {
-        <div class="alert alert-warning">
-            @warning
-        </div>
-    }
-
-    <div class="alert alert-success">
-
-        Tofaktorautentisering er aktivert.
-
-    </div>
-
-    <div class="alert alert-warning">
-
-        Hvis du mister tilgang til autentiseringsappen,
-        kan du bruke en av disse kodene.
-
-        Hver kode kan bare brukes én gang.
-
-    </div>
-
-    <div class="row text-center my-4">
-
-        @foreach (var code in Model.RecoveryCodes)
+    <div class="card">
+        @if (ViewData["SecurityWarning"] is string warning)
         {
-            <div class="col-6 mb-3">
-
-                <code>@code</code>
-
-            </div>
+            <div class="alert alert-warning" role="alert">@warning</div>
         }
 
+        <div class="alert alert-success" role="status">Tofaktorautentisering er aktivert.</div>
+        <p>Hvis du mister tilgang til autentiseringsappen, kan du bruke en av disse kodene. Hver kode kan bare brukes én gang.</p>
+
+        <ul class="security-codes">
+            @foreach (var code in Model.RecoveryCodes)
+            {
+                <li><code>@code</code></li>
+            }
+        </ul>
+
+        <p>Kodene vises bare nå. Lagre dem i en passordbehandler eller på et annet sikkert sted.</p>
+        <div class="form-actions">
+            <a asp-controller="Account" asp-action="Login" class="btn">Fortsett til innlogging</a>
+        </div>
     </div>
-
-    <p>
-        Kodene vises bare nå. Lagre dem i en
-        passordbehandler eller på et annet sikkert sted.
-    </p>
-
-    <a asp-controller="Account"
-       asp-action="Login"
-       class="btn btn-primary w-100">
-
-        Fortsett til innlogging
-
-    </a>
-
 </section>

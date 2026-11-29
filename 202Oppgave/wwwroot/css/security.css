@@ -1,0 +1,68 @@
+.security-page.container {
+    max-width: 760px;
+    padding-block: 2.5rem 4rem;
+}
+
+.security-page .page-title {
+    font-size: clamp(1.7rem, 4vw, 2.2rem);
+    margin-bottom: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.security-page .form-actions {
+    justify-content: flex-end;
+}
+
+.security-page .btn {
+    text-align: center;
+}
+
+.security-page .alert {
+    margin-block: 1rem;
+}
+
+.security-qr {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+
+.security-key {
+    overflow-wrap: anywhere;
+}
+
+.security-codes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem 1.5rem;
+    padding: 0;
+    margin-block: 1.5rem;
+    list-style: none;
+}
+
+.security-page--setup.container {
+    max-width: 1040px;
+}
+
+.security-setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    align-items: start;
+    gap: 2rem;
+}
+
+.security-setup ol {
+    margin-top: 0;
+    padding-left: 1.5rem;
+}
+
+@media (max-width: 700px) {
+    .security-setup {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .security-setup .security-qr {
+        grid-row: 1;
+    }
+}

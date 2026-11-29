@@ -1,98 +1,62 @@
-﻿@model _202Oppgave.ViewModels.Account.EnableAuthenticatorViewModel
+@model _202Oppgave.ViewModels.Account.EnableAuthenticatorViewModel
 
 @{
     ViewData["Title"] = "Konfigurer autentiseringsapp";
 }
 
-<section class="auth-card">
+@section Head {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/security.css" asp-append-version="true" />
+}
 
-    <div class="auth-heading">
+<section class="security-page security-page--setup container" aria-labelledby="security-title">
+    <header>
+        <p>SIKKERHET</p>
+        <h1 id="security-title" class="page-title">Konfigurer autentiseringsapp</h1>
+        <p class="page-lead">Følg stegene under for å aktivere tofaktorautentisering.</p>
+    </header>
 
-        <p class="auth-eyebrow">SIKKERHET</p>
+    <div class="card">
+        <div class="security-setup">
+            <div>
+            <ol>
+                <li>Last ned Microsoft Authenticator, Google Authenticator eller en tilsvarende app.</li>
+                <li>Legg til en ny konto i autentiseringsappen.</li>
+                <li>Skann QR-koden.</li>
+            </ol>
 
-        <h1>Konfigurer autentiseringsapp</h1>
+            <p>Kan du ikke skanne QR-koden? Skriv inn denne nøkkelen manuelt i appen:</p>
+            <p class="security-key"><code>@Model.SharedKey</code></p>
 
-        <p>
-            Følg stegene under for å aktivere
-            tofaktorautentisering.
-        </p>
+            <form asp-controller="Security" asp-action="EnableAuthenticator" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
-    </div>
+                <div class="form-field">
+                    <label asp-for="Code"></label>
+                    <input asp-for="Code"
+                           type="text"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           maxlength="6"
+                           placeholder="000000"
+                           class="form-control" />
+                    <input asp-for="SetupToken" type="hidden" />
+                    <span asp-validation-for="Code" class="text-danger"></span>
+                </div>
 
-    <ol>
-
-        <li>
-            Last ned Microsoft Authenticator,
-            Google Authenticator eller en tilsvarende app.
-        </li>
-
-        <li>
-            Legg til en ny konto i autentiseringsappen.
-        </li>
-
-        <li>
-            Skann QR-koden nedenfor.
-        </li>
-
-    </ol>
-
-    <div class="text-center my-3">
-
-        <img src="@Model.QrCodeImage"
-             alt="QR-kode for autentiseringsapp"
-             width="220"
-             height="220"
-             class="img-fluid" />
-
-    </div>
-
-    <p>
-        Kan du ikke skanne QR-koden?
-        Skriv inn denne nøkkelen manuelt i appen:
-    </p>
-
-    <p class="text-center">
-
-        <code>@Model.SharedKey</code>
-
-    </p>
-
-    <form asp-controller="Security"
-          asp-action="EnableAuthenticator"
-          method="post">
-
-        <div asp-validation-summary="ModelOnly"class="auth-validation"></div>
-
-        <div class="auth-field">
-
-            <label asp-for="Code"></label>
-
-            <input asp-for="Code"
-                   type="text"
-                   inputmode="numeric"
-                   autocomplete="one-time-code"
-                   maxlength="6"
-                   placeholder="000000" />
-            <input asp-for="SetupToken" type="hidden" />
-
-            <span asp-validation-for="Code"class="auth-validation"></span>
-
+                <div class="form-actions">
+                    <a asp-action="Index" class="btn btn-secondary">Avbryt</a>
+                    <button type="submit" class="btn">Bekreft og aktiver</button>
+                </div>
+            </form>
+            </div>
+            <img src="@Model.QrCodeImage"
+                 alt="QR-kode for autentiseringsapp"
+                 width="220"
+                 height="220"
+                 class="security-qr" />
         </div>
-
-        <button type="submit" class="auth-submit">
-
-            Bekreft og aktiver
-
-        </button>
-
-    </form>
-
-    <div class="auth-bottom">
-
-        <a asp-action="Index">Avbryt</a>
-
     </div>
-
 </section>
 
 @section Scripts {
