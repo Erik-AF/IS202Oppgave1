@@ -248,6 +248,11 @@ public class ResourceController : Controller
         DeleteImage(resource.ImagePath);
 
         await _repo.DeleteAsync(id);
+        
+        if (User.IsInRole(RoleNames.ResourceProvider))
+        {
+            return RedirectToAction("Index", "ResourceProvider");
+        }
 
         return RedirectToAction(nameof(Index));
     }
