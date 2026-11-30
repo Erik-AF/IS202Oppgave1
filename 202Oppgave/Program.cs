@@ -99,7 +99,22 @@ builder.Services.ConfigureApplicationCookie(options =>
             : CookieSecurePolicy.Always;
 });
 
-builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme,
+builder.Services.Configure<CookieAuthenticationOptions>(
+    IdentityConstants.TwoFactorUserIdScheme,
+    options =>
+    {
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+
+        options.Cookie.HttpOnly = true;
+
+        options.Cookie.SecurePolicy =
+            builder.Environment.IsDevelopment()
+                ? CookieSecurePolicy.SameAsRequest
+                : CookieSecurePolicy.Always;
+    });
+
+builder.Services.Configure<CookieAuthenticationOptions>(
+    IdentityConstants.TwoFactorRememberMeScheme,
     options =>
     {
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
@@ -117,7 +132,9 @@ builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFac
 
         options.Events.OnValidatePrincipal = async context =>
         {
-            await SecurityStampValidator.ValidateAsync<ITwoFactorSecurityStampValidator>(context);
+            await SecurityStampValidator
+                .ValidateAsync<ITwoFactorSecurityStampValidator>(
+                    context);
 
             context.ShouldRenew = false;
         };
