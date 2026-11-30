@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using _202Oppgave.Models.Authorization;
 using _202Oppgave.Middleware;
@@ -103,14 +102,25 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme,
     options =>
     {
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+
+        options.SlidingExpiration = false;
 
         options.Cookie.HttpOnly = true;
+
+        options.Cookie.SameSite = SameSiteMode.Lax;
 
         options.Cookie.SecurePolicy =
             builder.Environment.IsDevelopment()
                 ? CookieSecurePolicy.SameAsRequest
                 : CookieSecurePolicy.Always;
+
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            await SecurityStampValidator.ValidateAsync<ITwoFactorSecurityStampValidator>(context);
+
+            context.ShouldRenew = false;
+        };
     });
 
 var app = builder.Build();

@@ -62,8 +62,7 @@ public class RequireMfaMiddleware(RequestDelegate next)
             return;
         }
 
-        if (!context.User.HasClaim("amr", "mfa") &&
-            !logoutRequest)
+        if (!context.User.HasClaim("amr", "mfa") && !logoutRequest && !await signInManager.IsTwoFactorClientRememberedAsync(user))
         {
             await signInManager.ForgetTwoFactorClientAsync();
             await signInManager.SignOutAsync();

@@ -13,5 +13,8 @@ public class LoginWith2faViewModel
 
     public bool RememberMe { get; set; }
 
+    [Display(Name = "Ikke be om sikkerhetskode på 8 timer")]
+    public bool RememberClient { get; set; }
+
     public string? ReturnUrl { get; set; }
 }
