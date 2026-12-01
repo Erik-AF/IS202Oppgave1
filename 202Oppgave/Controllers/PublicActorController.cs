@@ -27,7 +27,7 @@ public class PublicActorController : Controller
         _needRepository = needRepository;
     }
 
-    /// Viser oversikten med behov som er opprettet av innlogget bruker, også når brukeren er administrator.
+    /// Viser egne behov og gir administratorer en samlet behovsoversikt.
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -39,6 +39,15 @@ public class PublicActorController : Controller
         ViewBag.FullName = user.FullName;
 
         var allNeeds = await _needRepository.GetAllAsync();
+
+        if (User.IsInRole(RoleNames.Admin))
+        {
+            ViewData["AdminNeeds"] = allNeeds
+                .OrderByDescending(need => need.Priority == NeedPriority.Akutt)
+                .ThenBy(need => need.Deadline == default ? DateTime.MaxValue : need.Deadline)
+                .ThenByDescending(need => need.CreatedAt)
+                .ToList();
+        }
 
         var myNeeds = allNeeds
             .Where(need => need.UserId == user.Id)

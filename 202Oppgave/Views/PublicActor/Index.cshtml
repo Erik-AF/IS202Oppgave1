@@ -14,6 +14,11 @@
 <section class="provider-overview">
     <div class="container">
 
+        @if (ViewData["AdminNeeds"] is IReadOnlyList<_202Oppgave.Models.Entities.Need> adminNeeds)
+        {
+            <partial name="_AdminNeedsOverview" model="adminNeeds" />
+        }
+
         <div class="public-actor-dashboard">
 
             <div class="public-actor-dashboard-main">
@@ -151,6 +156,11 @@
 </section>
 
 @section Head {
+    @if (User.IsInRole(_202Oppgave.Models.Authorization.RoleNames.Admin))
+    {
+        <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true" />
+    }
+
     <link rel="stylesheet"
           href="~/css/resource-provider.css"
           asp-append-version="true" />

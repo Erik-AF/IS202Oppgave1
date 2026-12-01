@@ -20,7 +20,9 @@ namespace _202Oppgave.DataAccess.Repositories
         }
         public async Task<List<Need>> GetAllAsync()
         {
-            return await _context.Needs.ToListAsync();
+            return await _context.Needs
+                .Include(need => need.Allocations)
+                .ToListAsync();
         }
         public async Task<Need?> GetByIdAsync(int id)
         {
