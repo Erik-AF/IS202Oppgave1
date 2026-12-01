@@ -1,0 +1,70 @@
+.admin-dashboard {
+    padding-block: 3rem;
+    color: #122b35;
+}
+
+.admin-dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+    margin-block: 1.5rem;
+}
+
+.admin-dashboard-stats > div,
+.admin-dashboard-card {
+    background: #fff;
+    border: 1px solid #d8e3db;
+    border-radius: .75rem;
+}
+
+.admin-dashboard-stats a {
+    display: block;
+    padding: 1.25rem;
+    border-radius: inherit;
+    color: inherit;
+    text-decoration: none;
+}
+
+.admin-dashboard-stats a:hover,
+.admin-dashboard-stats a[aria-current="true"] {
+    background: #edf3ee;
+}
+
+.admin-dashboard-stats a:focus-visible {
+    outline: 2px solid #174b40;
+    outline-offset: 3px;
+}
+
+.admin-dashboard-stats strong {
+    margin-top: .25rem;
+    color: #174b40;
+}
+
+.admin-dashboard-card {
+    padding: 1.25rem;
+}
+
+.admin-dashboard-card h3 {
+    margin: 0 0 1rem;
+}
+
+.admin-dashboard-scroll {
+    overflow-x: auto;
+}
+
+.admin-dashboard table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-dashboard th,
+.admin-dashboard td {
+    padding: .75rem;
+    border-bottom: 1px solid #d8e3db;
+    vertical-align: top;
+}
+
+.admin-dashboard thead {
+    background: #edf3ee;
+}
