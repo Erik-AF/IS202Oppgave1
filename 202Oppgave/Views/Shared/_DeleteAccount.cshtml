@@ -1,0 +1,20 @@
+@* Slett konto. Brukes på profilsiden til alle brukertyper. *@
+<div class="provider-profile-field">
+    <span>Slett konto</span>
+    <p>Kontoen din slettes for godt, sammen med alle ressurser og behov du har registrert. Dette kan ikke angres.</p>
+
+    @if (TempData["DeleteAccountError"] is string deleteError)
+    {
+        <p class="text-danger" role="alert">@deleteError</p>
+    }
+
+    <form asp-controller="Account" asp-action="DeleteAccount" method="post"
+          onsubmit="return confirm('Er du sikker? Kontoen og alt du har registrert slettes for godt.');">
+        <label for="delete-account-password">Bekreft med passordet ditt</label>
+        <input id="delete-account-password" name="password" type="password"
+               class="form-control" autocomplete="current-password" required />
+        <button type="submit" class="btn btn-danger" style="margin-top:0.75rem;">
+            Slett kontoen min
+        </button>
+    </form>
+</div>

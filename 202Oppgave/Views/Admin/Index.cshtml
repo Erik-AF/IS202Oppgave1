@@ -1,6 +1,7 @@
 @using _202Oppgave.Models.Authorization
 @using _202Oppgave.ViewModels
 @using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
 @inject _202Oppgave.DataAccess.ApplicationDbContext Database
 @model IReadOnlyList<_202Oppgave.Models.Entities.Need>
 
@@ -22,7 +23,7 @@
         ? await Database.Users
             .OrderBy(user => user.FullName)
             .ThenBy(user => user.Email)
-            .Select(user => new { user.FullName, user.Email })
+            .Select(user => new { user.Id, user.FullName, user.Email })
             .ToListAsync(cancellationToken)
         : null;
 
@@ -85,6 +86,11 @@
 
     <section class="admin-dashboard-card" aria-labelledby="admin-table-heading">
         <h3 id="admin-table-heading">@(cards.Single(card => card.Key == selectedTable).Label)</h3>
+        
+        @if (TempData["AdminMessage"] is string adminMessage)
+        {
+            <p role="status">@adminMessage</p>
+        }
 
         @if (users is { Count: 0 } || resources is { Count: 0 }
                                    || (selectedTable == "behov" && Model.Count == 0))
@@ -120,18 +126,29 @@
                     <table>
                         <thead>
                         <tr>
-                            <th scope="col">Ressurs</th>
-                            <th scope="col">Kategori</th>
-                            <th scope="col">Status</th>
+                            <th scope="col">Navn</th>
+                            <th scope="col">E-post</th>
+                            <th scope="col"><span class="visually-hidden">Handlinger</span></th>
                         </tr>
                         </thead>
                         <tbody>
-                        @foreach (var resource in resources)
+                        @{ var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier); }
+                        @foreach (var user in users)
                         {
                             <tr>
-                                <td>@resource.Type</td>
-                                <td>@(resource.CategoryName ?? "–")</td>
-                                <td>@resource.Status</td>
+                                <td>@(string.IsNullOrWhiteSpace(user.FullName) ? "–" : user.FullName)</td>
+                                <td>@user.Email</td>
+                                <td>
+                                    @* Ingen knapp på egen rad. Egen konto slettes fra Profil og innstillinger. *@
+                                    @if (user.Id != currentUserId)
+                                    {
+                                        <form asp-controller="Admin" asp-action="DeleteUser"
+                                              asp-route-id="@user.Id" method="post"
+                                              onsubmit="return confirm('Slette denne brukeren? Alt brukeren har registrert slettes også.');">
+                                            <button type="submit" class="btn need-delete-button">Slett</button>
+                                        </form>
+                                    }
+                                </td>
                             </tr>
                         }
                         </tbody>

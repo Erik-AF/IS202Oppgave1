@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using System.Text;
 using System.Text.Encodings.Web;
+using _202Oppgave.Services;
+using System.Security.Claims;
+
 
 namespace _202Oppgave.Controllers
 {
@@ -219,6 +222,49 @@ namespace _202Oppgave.Controllers
             await signInManager.SignOutAsync();
             return RedirectToAction(nameof(Login));
         }
+        
+        
+        [Authorize]
+        [HttpPost]
+        public async Task<IActionResult> DeleteAccount(
+            string password,
+            [FromServices] IUserDeletionService userDeletion)
+        {
+            var user = await userManager.GetUserAsync(User);
+            if (user is null)
+            {
+                return RedirectToAction(nameof(Login));
+            }
+
+            if (string.IsNullOrEmpty(password) ||
+                !await userManager.CheckPasswordAsync(user, password))
+            {
+                TempData["DeleteAccountError"] = "Feil passord. Kontoen ble ikke slettet.";
+                return RedirectToAction("Profile", ProfileControllerFor(User));
+            }
+
+            if (User.IsInRole(RoleNames.Admin) &&
+                (await userManager.GetUsersInRoleAsync(RoleNames.Admin)).Count <= 1)
+            {
+                TempData["DeleteAccountError"] = "Du er den eneste administratoren og kan ikke slette kontoen.";
+                return RedirectToAction("Profile", ProfileControllerFor(User));
+            }
+
+            if (!await userDeletion.DeleteUserAsync(user))
+            {
+                TempData["DeleteAccountError"] = "Noe gikk galt. Kontoen ble ikke slettet.";
+                return RedirectToAction("Profile", ProfileControllerFor(User));
+            }
+
+            await signInManager.SignOutAsync();
+            TempData["Success"] = "Kontoen din og alt du har registrert er slettet.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        private static string ProfileControllerFor(ClaimsPrincipal user) =>
+            user.IsInRole(RoleNames.Admin) ? "Admin"
+            : user.IsInRole(RoleNames.PublicActor) ? "PublicActor"
+            : "ResourceProvider";
 
         [AllowAnonymous]
         [HttpGet]
