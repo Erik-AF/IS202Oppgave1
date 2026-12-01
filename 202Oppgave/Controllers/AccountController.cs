@@ -118,7 +118,7 @@ namespace _202Oppgave.Controllers
                 .TwoFactorAuthenticatorSignInAsync(
                     model.Code,
                     model.RememberMe,
-                    rememberClient: false);
+                    rememberClient: model.RememberClient);
 
             if (result.Succeeded)
             {

@@ -38,6 +38,21 @@
            asp-action="LoginWithRecoveryCode"
            asp-route-returnUrl="@Model.ReturnUrl">Bruk gjenopprettingskode</a>
 
+        <div class="form-check my-3">
+
+            <input asp-for="RememberClient"
+                   class="form-check-input" />
+
+            <label asp-for="RememberClient"
+                   class="form-check-label">
+            </label>
+
+            <small class="d-block text-muted">
+                Velg kun dette dersom du bruker en privat eller klarert enhet.
+            </small>
+
+        </div>
+
         <div class="form-actions">
             <a asp-controller="Account" asp-action="Login" class="btn btn-secondary">Tilbake til innlogging</a>
             <button type="submit" class="btn">Bekreft og logg inn</button>
