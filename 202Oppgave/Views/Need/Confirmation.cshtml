@@ -68,8 +68,9 @@
 </div>
 
 @section Scripts {
+    @* map-utils.js har createMapFeature, som gjenskaper lagrede former med riktig farge *@
+    <script src="~/js/map-utils.js" asp-append-version="true"></script>
     <script>
-
         const position = [@Json.Serialize(Model.Latitude), @Json.Serialize(Model.Longitude)];
         const map = L.map('details-map').setView(position, 15);
         const standardLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -77,6 +78,24 @@
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(map);
         addMapLayers(map, standardLayer);
-        L.marker(position).addTo(map);
+
+        // Viser lagret område, linje eller sirkel. Uten form blir det en markør som før.
+        const feature = createMapFeature({
+            kategori: 'behov',
+            prioritet: @Json.Serialize(Model.Priority == NeedPriority.Akutt ? "Akutt" : "Planlagt"),
+            type: @Json.Serialize(Model.Type),
+            latitude: @Json.Serialize(Model.Latitude),
+            longitude: @Json.Serialize(Model.Longitude),
+            geometryJson: @Json.Serialize(Model.GeometryJson)
+        });
+
+        if (feature) {
+            feature.addTo(map);
+
+            // Zoomer slik at hele formen vises
+            if (typeof feature.getBounds === 'function') {
+                map.fitBounds(feature.getBounds(), { padding: [20, 20], maxZoom: 15 });
+            }
+        }
     </script>
 }
