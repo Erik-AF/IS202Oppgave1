@@ -1,3 +1,4 @@
+using _202Oppgave.Services;
 using System.Security.Claims;
 using _202Oppgave.Controllers;
 using _202Oppgave.DataAccess.Repositories;
@@ -47,7 +48,9 @@ public class NeedOwnershipTests
         repo.Setup(r => r.GetByIdAsync(7)).ReturnsAsync(new Need { Id = 7, UserId = ownerId });
         var claims = new List<Claim> { new(ClaimTypes.Role, "Admin") };
         if (userId != null) claims.Add(new(ClaimTypes.NameIdentifier, userId));
-        var controller = new NeedController(repo.Object) { ControllerContext = new ControllerContext {
+        var controller = new NeedController(repo.Object,
+            Mock.Of<IAllocationRepository>(),
+            new ApprovalNotifications(Mock.Of<IAllocationRepository>())) { ControllerContext = new ControllerContext {
             HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticated ? "test" : null)) }
         }};
         return (controller, repo);

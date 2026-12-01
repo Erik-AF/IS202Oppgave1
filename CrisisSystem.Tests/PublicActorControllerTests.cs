@@ -1,3 +1,4 @@
+using _202Oppgave.Services;
 using System.Security.Claims;
 using _202Oppgave.Controllers;
 using _202Oppgave.DataAccess.Repositories;
@@ -58,7 +59,12 @@ public class PublicActorControllerTests
                 new Claim(ClaimTypes.Role, role)
             }, "Test"))
         };
-        var controller = new PublicActorController(users.Object, signIn.Object, repository.Object)
+        var allocations = new Mock<IAllocationRepository>();
+        allocations.Setup(x => x.GetPendingCountsByNeedAsync(user.Id))
+            .ReturnsAsync(new Dictionary<int, int> { [1] = 2 });
+        var controller = new PublicActorController(
+            users.Object, signIn.Object, repository.Object,
+            new ApprovalNotifications(allocations.Object))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Mock.Of<ITempDataProvider>())
@@ -86,8 +92,9 @@ public class PublicActorControllerTests
 
         var result = await controller.Index();
 
-        var model = Assert.IsType<List<Need>>(Assert.IsType<ViewResult>(result).Model);
-        Assert.Equal(1, Assert.Single(model).Id);
+        var model = Assert.IsType<PublicActorNeedsViewModel>(Assert.IsType<ViewResult>(result).Model);
+        Assert.Equal(1, Assert.Single(model.Needs).Id);
+        Assert.Equal(2, model.PendingApprovals[1]);
         repository.Verify(x => x.GetByUserIdAsync(user.Id), Times.Once);
         repository.Verify(x => x.GetAllAsync(),
             role == RoleNames.Admin ? Times.Once() : Times.Never());
@@ -108,8 +115,9 @@ public class PublicActorControllerTests
 
         var result = await controller.Needs();
 
-        var model = Assert.IsType<List<Need>>(Assert.IsType<ViewResult>(result).Model);
-        Assert.Equal(1, Assert.Single(model).Id);
+        var model = Assert.IsType<PublicActorNeedsViewModel>(Assert.IsType<ViewResult>(result).Model);
+        Assert.Equal(1, Assert.Single(model.Needs).Id);
+        Assert.Equal(2, model.PendingApprovals[1]);
         repository.Verify(x => x.GetByUserIdAsync(user.Id), Times.Once);
         repository.Verify(x => x.GetAllAsync(), Times.Never);
     }
@@ -166,5 +174,51 @@ public class PublicActorControllerTests
         Assert.Equal("test@example.com", user.Email);
         users.Verify(x => x.UpdateAsync(It.IsAny<ApplicationUser>()), Times.Never);
         signIn.Verify(x => x.RefreshSignInAsync(It.IsAny<ApplicationUser>()), Times.Never);
+    }
+    [Theory]
+    [InlineData(RoleNames.PublicActor)]
+    [InlineData(RoleNames.Admin)]
+    public async Task Notifications_ShouldReuseCountsWithinRequest(string role)
+    {
+        var repository = new Mock<IAllocationRepository>();
+        repository.Setup(x => x.GetPendingCountsByNeedAsync("owner"))
+            .ReturnsAsync(new Dictionary<int, int> { [7] = 2 });
+        var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, "owner"),
+            new Claim(ClaimTypes.Role, role)
+        }, "Test"));
+        var notifications = new ApprovalNotifications(repository.Object);
+
+        var first = await notifications.GetCountsAsync(user);
+        var second = await notifications.GetCountsAsync(user);
+
+        Assert.Same(first, second);
+        Assert.Equal(2, second[7]);
+        repository.Verify(x => x.GetPendingCountsByNeedAsync("owner"), Times.Once);
+
+        repository.Setup(x => x.GetPendingCountsByNeedAsync("owner"))
+            .ReturnsAsync(new Dictionary<int, int>());
+        var nextRequest = new ApprovalNotifications(repository.Object);
+        Assert.Empty(await nextRequest.GetCountsAsync(user));
+        repository.Verify(x => x.GetPendingCountsByNeedAsync("owner"), Times.Exactly(2));
+    }
+
+    [Theory]
+    [InlineData(false, RoleNames.PublicActor)]
+    [InlineData(true, RoleNames.ResourceProvider)]
+    public async Task Notifications_ShouldSkipUsersWithoutApprovalAccess(bool authenticated, string role)
+    {
+        var repository = new Mock<IAllocationRepository>(MockBehavior.Strict);
+        var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, "user"),
+            new Claim(ClaimTypes.Role, role)
+        }, authenticated ? "Test" : null));
+
+        var notifications = new ApprovalNotifications(repository.Object);
+
+        Assert.Empty(await notifications.GetCountsAsync(user));
+        repository.VerifyNoOtherCalls();
     }
 }

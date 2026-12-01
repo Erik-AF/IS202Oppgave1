@@ -1,3 +1,4 @@
+using _202Oppgave.Services;
 
 using System.Security.Claims;
 using _202Oppgave.DataAccess.Repositories;
@@ -16,15 +17,18 @@ public class PublicActorController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly INeedRepository _needRepository;
+    private readonly ApprovalNotifications _notifications;
 
     public PublicActorController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        INeedRepository needRepository)
+        INeedRepository needRepository,
+        ApprovalNotifications notifications)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _needRepository = needRepository;
+        _notifications = notifications;
     }
 
     /// Viser egne behov og gir administratorer en samlet behovsoversikt.
@@ -50,7 +54,11 @@ public class PublicActorController : Controller
 
         var myNeeds = await _needRepository.GetByUserIdAsync(user.Id);
 
-        return View(myNeeds);
+        return View(new PublicActorNeedsViewModel
+        {
+            Needs = myNeeds,
+            PendingApprovals = await _notifications.GetCountsAsync(User)
+        });
     }
 
     /// Viser bare behov som tilhører innlogget bruker.
@@ -64,7 +72,11 @@ public class PublicActorController : Controller
 
         var myNeeds = await _needRepository.GetByUserIdAsync(userId);
 
-        return View(myNeeds);
+        return View(new PublicActorNeedsViewModel
+        {
+            Needs = myNeeds,
+            PendingApprovals = await _notifications.GetCountsAsync(User)
+        });
     }
 
     /// Sletter bare behov som tilhører innlogget bruker og går tilbake til egne behov.

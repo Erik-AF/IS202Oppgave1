@@ -1,3 +1,4 @@
+using _202Oppgave.Services;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,16 +14,29 @@ public class NeedController : Controller
 {
     private readonly INeedRepository _needRepository;
 
-    public NeedController(INeedRepository needRepository)
+    private readonly IAllocationRepository _allocationRepository;
+    private readonly ApprovalNotifications _notifications;
+
+    public NeedController(
+        INeedRepository needRepository,
+        IAllocationRepository allocationRepository,
+        ApprovalNotifications notifications)
     {
         _needRepository = needRepository;
+        _allocationRepository = allocationRepository;
+        _notifications = notifications;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index()
     {
         var needs = await _needRepository.GetAllAsync();
-        return View(needs.Select(ToModel).ToList());
+        return View(new NeedIndexViewModel
+        {
+            Needs = needs.Select(ToModel).ToList(),
+            AllocatedResources = await _allocationRepository.GetResourceNamesByNeedAsync(),
+            PendingApprovals = await _notifications.GetCountsAsync(User)
+        });
     }
 
     [Authorize(Roles = RoleNames.PublicActor + "," + RoleNames.Admin)]

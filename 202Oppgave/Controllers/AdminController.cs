@@ -1,3 +1,5 @@
+using _202Oppgave.DataAccess;
+using Microsoft.EntityFrameworkCore;
 using _202Oppgave.DataAccess.Repositories;
 using _202Oppgave.Models.Authorization;
 using _202Oppgave.Models.Entities;
@@ -10,20 +12,57 @@ namespace _202Oppgave.Controllers;
 
 [Authorize(Roles = RoleNames.Admin)]
 public class AdminController(
+    ApplicationDbContext database,
     INeedRepository needRepository,
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? tabell)
     {
         var needs = await needRepository.GetAllAsync();
+        var model = new AdminIndexViewModel
+        {
+            SelectedTable = tabell switch
+            {
+                "brukere" => "brukere",
+                "ressurser" => "ressurser",
+                _ => "behov"
+            },
+            Needs = needs
+                .OrderByDescending(need => need.Priority == NeedPriority.Akutt)
+                .ThenBy(need => need.Deadline == default ? DateTime.MaxValue : need.Deadline)
+                .ThenByDescending(need => need.CreatedAt)
+                .ToList()
+        };
 
-        return View(needs
-            .OrderByDescending(need => need.Priority == NeedPriority.Akutt)
-            .ThenBy(need => need.Deadline == default ? DateTime.MaxValue : need.Deadline)
-            .ThenByDescending(need => need.CreatedAt)
-            .ToList());
+        var cancellationToken = HttpContext.RequestAborted;
+        if (model.SelectedTable == "brukere")
+        {
+            model.Users = await database.Users
+                .OrderBy(user => user.FullName)
+                .ThenBy(user => user.Email)
+                .Select(user => new AdminUserRow { FullName = user.FullName, Email = user.Email })
+                .ToListAsync(cancellationToken);
+        }
+
+        if (model.SelectedTable == "ressurser")
+        {
+            model.Resources = await database.Resources
+                .OrderByDescending(resource => resource.CreatedAt)
+                .ThenByDescending(resource => resource.Id)
+                .Select(resource => new AdminResourceRow
+                {
+                    Type = resource.Type,
+                    CategoryName = resource.Category == null ? null : resource.Category.Name,
+                    Status = resource.Status
+                })
+                .ToListAsync(cancellationToken);
+        }
+
+        model.UserCount = model.Users?.Count ?? await database.Users.CountAsync(cancellationToken);
+        model.ResourceCount = model.Resources?.Count ?? await database.Resources.CountAsync(cancellationToken);
+        return View(model);
     }
 
     [HttpGet]

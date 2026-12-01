@@ -1,17 +1,8 @@
-@model List<_202Oppgave.Models.Need>
-@using _202Oppgave.DataAccess.Repositories
-@inject IAllocationRepository AllocationRepo
-@using System.Security.Claims
+@model _202Oppgave.ViewModels.NeedIndexViewModel
 @using _202Oppgave.Models.Authorization
 
 @{
     ViewData["Title"] = "Registrerte behov";
-
-    var allocated = await AllocationRepo.GetResourceNamesByNeedAsync();
-    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-    var pending = (User.IsInRole(RoleNames.PublicActor) || User.IsInRole(RoleNames.Admin)) && !string.IsNullOrWhiteSpace(userId)
-        ? await AllocationRepo.GetPendingCountsByNeedAsync(userId)
-        : new Dictionary<int, int>();
 }
 
 <div class="container rl need-design">
@@ -42,16 +33,16 @@
             <button class="rl-reset" type="reset">Nullstill filter</button>
         </form>
         <section aria-label="Behovslisten">
-        <p class="rl-found" id="need-count" role="status">@Model.Count behov funnet</p>
+        <p class="rl-found" id="need-count" role="status">@Model.Needs.Count behov funnet</p>
         <div class="rl-empty" id="need-no-matches" hidden>Ingen behov passer med søket. Prøv et annet sted eller en annen prioritet.</div>
-    @if (!Model.Any())
+    @if (!Model.Needs.Any())
     {
         <div class="rl-empty"><p>Ingen behov er registrert ennå.</p></div>
     }
     else
     {
         <ul class="rl-list">
-            @foreach (var need in Model)
+            @foreach (var need in Model.Needs)
             {
                 var isUrgent = need.Priority == _202Oppgave.ViewModels.NeedPriority.Akutt;
                 <li data-need-item data-priority="@(isUrgent ? "urgent" : "planned")">
@@ -64,7 +55,7 @@
                                 <li>Frist: @need.Deadline.ToString("dd.MM.yyyy HH:mm")</li>
                             </ul>
 
-                            @if (allocated.TryGetValue(need.Id, out var names))
+                            @if (Model.AllocatedResources.TryGetValue(need.Id, out var names))
                             {
                                 <p style="margin:0.5rem 0 0; font-size:0.9rem;">
                                     <strong style="font-weight:500;">Allokert (@names.Count):</strong>
@@ -77,7 +68,7 @@
                             }
                         </div>
                         <div class="rl-side">
-                            @if (pending.TryGetValue(need.Id, out var pendingCount) && pendingCount > 0)
+                            @if (Model.PendingApprovals.TryGetValue(need.Id, out var pendingCount) && pendingCount > 0)
                             {
                                 <span class="need-approval-badge" role="img"
                                       aria-label="@($"{pendingCount} tilbud venter på godkjenning")"

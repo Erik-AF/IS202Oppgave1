@@ -1,12 +1,9 @@
-@using System.Security.Claims
-@inject _202Oppgave.DataAccess.Repositories.IAllocationRepository AllocationRepo
 
-@model List<_202Oppgave.Models.Entities.Need>
+@model _202Oppgave.ViewModels.PublicActorNeedsViewModel
 
 @{
-    var pending = await AllocationRepo.GetPendingCountsByNeedAsync(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
     ViewData["Title"] = "Min side";
-    var totalNeeds = Model?.Count ?? 0;
+    var totalNeeds = Model.Needs.Count;
 }
 
 <partial name="_PublicActorNavigation" />
@@ -62,10 +59,10 @@
 
                 </div>
 
-                @if (Model != null && Model.Any())
+                @if (Model.Needs.Any())
                 {
                     <div class="public-actor-compact-list">
-                        @foreach (var need in Model.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id).Take(3))
+                        @foreach (var need in Model.Needs.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id).Take(3))
                         {
                             <div class="public-actor-compact-item">
 
@@ -89,7 +86,7 @@
                                 </div>
 
 <div class="need-notification-actions">
-    <partial name="_ApprovalBadge" model="pending.GetValueOrDefault(need.Id)" />
+    <partial name="_ApprovalBadge" model="Model.PendingApprovals.GetValueOrDefault(need.Id)" />
                                 <a asp-controller="Need"
                                    asp-action="Confirmation"
                                    asp-route-id="@need.Id"

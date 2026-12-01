@@ -1,51 +1,15 @@
-@using _202Oppgave.Models.Authorization
 @using _202Oppgave.ViewModels
-@using Microsoft.EntityFrameworkCore
-@inject _202Oppgave.DataAccess.ApplicationDbContext Database
-@model IReadOnlyList<_202Oppgave.Models.Entities.Need>
+@model AdminIndexViewModel
 
 @{
-    if (!User.IsInRole(RoleNames.Admin))
-    {
-        return;
-    }
-
-    var selectedTable = Context.Request.Query["tabell"].ToString() switch
-    {
-        "brukere" => "brukere",
-        "ressurser" => "ressurser",
-        _ => "behov"
-    };
-
-    var cancellationToken = Context.RequestAborted;
-    var users = selectedTable == "brukere"
-        ? await Database.Users
-            .OrderBy(user => user.FullName)
-            .ThenBy(user => user.Email)
-            .Select(user => new { user.FullName, user.Email })
-            .ToListAsync(cancellationToken)
-        : null;
-
-    var resources = selectedTable == "ressurser"
-        ? await Database.Resources
-            .OrderByDescending(resource => resource.CreatedAt)
-            .ThenByDescending(resource => resource.Id)
-            .Select(resource => new
-            {
-                resource.Type,
-                CategoryName = resource.Category == null ? null : resource.Category.Name,
-                resource.Status
-            })
-            .ToListAsync(cancellationToken)
-        : null;
-
+    var selectedTable = Model.SelectedTable;
+    var users = Model.Users;
+    var resources = Model.Resources;
     var cards = new[]
     {
-        (Label: "Brukere", Key: "brukere",
-            Count: users?.Count ?? await Database.Users.CountAsync(cancellationToken)),
-        (Label: "Behov", Key: "behov", Count: Model.Count),
-        (Label: "Ressurser", Key: "ressurser",
-            Count: resources?.Count ?? await Database.Resources.CountAsync(cancellationToken))
+        (Label: "Brukere", Key: "brukere", Count: Model.UserCount),
+        (Label: "Behov", Key: "behov", Count: Model.Needs.Count),
+        (Label: "Ressurser", Key: "ressurser", Count: Model.ResourceCount)
     };
 }
 <nav class="provider-nav" aria-label="Min side for administrator">
@@ -87,7 +51,7 @@
         <h3 id="admin-table-heading">@(cards.Single(card => card.Key == selectedTable).Label)</h3>
 
         @if (users is { Count: 0 } || resources is { Count: 0 }
-                                   || (selectedTable == "behov" && Model.Count == 0))
+                                   || (selectedTable == "behov" && Model.Needs.Count == 0))
         {
             <p>Ingen registreringer å vise.</p>
         }
@@ -151,7 +115,7 @@
                         </tr>
                         </thead>
                         <tbody>
-                        @foreach (var need in Model)
+                        @foreach (var need in Model.Needs)
                         {
                             var allocationStatus = need.Allocations.Any(a => a.State == "Bekreftet")
                                 ? "Ressurs tildelt"

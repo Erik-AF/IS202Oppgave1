@@ -1,0 +1,24 @@
+@model int
+
+@{
+    var canApproveOwnNeeds = User.IsInRole("PublicActor") || User.IsInRole("Admin");
+    var profileController = canApproveOwnNeeds ? "PublicActor" : "ResourceProvider";
+    var myPageController = User.IsInRole("Admin") ? "Admin" : profileController;
+}
+<details class="profile-menu">
+    <summary class="profile-menu-toggle" aria-label="Åpne profilmeny" title="Profilmeny">
+        <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true" focusable="false">
+            <circle cx="32" cy="19" r="12" fill="currentColor" />
+            <path d="M9 58c1-15 10-23 23-23s22 8 23 23Z" fill="currentColor" />
+        </svg>
+        <partial name="_ApprovalBadge" model="Model" />
+    </summary>
+    <div class="profile-menu-panel">
+        <a class="profile-menu-home" asp-controller="@myPageController" asp-action="Index">                                Min side <partial name="_ApprovalBadge" model="Model" />
+        </a>
+        <a asp-controller="@myPageController" asp-action="Profile">Innstillinger</a>
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit">Logg ut</button>
+        </form>
+    </div>
+</details>

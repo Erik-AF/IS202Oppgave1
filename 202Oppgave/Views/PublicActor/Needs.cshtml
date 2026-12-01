@@ -1,10 +1,7 @@
-@using System.Security.Claims
-@inject _202Oppgave.DataAccess.Repositories.IAllocationRepository AllocationRepo
 
-@model List<_202Oppgave.Models.Entities.Need>
+@model _202Oppgave.ViewModels.PublicActorNeedsViewModel
 
 @{
-    var pending = await AllocationRepo.GetPendingCountsByNeedAsync(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
     ViewData["Title"] = "Administrer behov";
 }
 
@@ -20,10 +17,10 @@
             </div>
         </div>
 
-        @if (Model != null && Model.Any())
+        @if (Model.Needs.Any())
         {
             <div class="public-actor-needs-list">
-                @foreach (var need in Model)
+                @foreach (var need in Model.Needs)
                 {
                     <div class="provider-page-card">
                         <h3>@need.Type</h3>
@@ -48,7 +45,7 @@
                             @need.Deadline.ToString("dd.MM.yyyy")
                         </p>
 <div class="need-notification-actions">
-    <partial name="_ApprovalBadge" model="pending.GetValueOrDefault(need.Id)" />
+    <partial name="_ApprovalBadge" model="Model.PendingApprovals.GetValueOrDefault(need.Id)" />
                         <a asp-controller="Need"
                            asp-action="Confirmation"
                            asp-route-id="@need.Id"

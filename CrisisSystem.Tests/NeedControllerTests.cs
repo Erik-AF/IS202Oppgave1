@@ -1,3 +1,5 @@
+using Moq;
+using _202Oppgave.Services;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authorization;
@@ -63,7 +65,9 @@ public class NeedControllerTests
     public void Create_Get_ShouldReturnEmptyForm()
     {
         var controller = new NeedController(
-            new FakeNeedRepository());
+            new FakeNeedRepository(),
+            Mock.Of<IAllocationRepository>(),
+            new ApprovalNotifications(Mock.Of<IAllocationRepository>()));
 
         var result = controller.Create();
 
@@ -188,7 +192,7 @@ public async Task Edit_ExistingNeed_ShouldUpdateNeed()
 [Fact]
 public async Task Edit_NonExistingNeed_ShouldReturnNotFound()
 {
-    var controller = new NeedController(new FakeNeedRepository());
+    var controller = CreateController(new FakeNeedRepository());
 
     var result = await controller.Edit(999);
 
@@ -214,7 +218,7 @@ public async Task Delete_ExistingNeed_ShouldRemoveNeed()
 [Fact]
 public async Task Delete_NonExistingNeed_ShouldReturnNotFound()
 {
-    var controller = new NeedController(new FakeNeedRepository());
+    var controller = CreateController(new FakeNeedRepository());
 
     var result = await controller.Delete(999);
 
@@ -259,7 +263,9 @@ public async Task Edit_ShouldSaveGeometryJson()
 
     private static NeedController CreateController(INeedRepository repository)
     {
-        return new NeedController(repository)
+        return new NeedController(repository,
+            Mock.Of<IAllocationRepository>(),
+            new ApprovalNotifications(Mock.Of<IAllocationRepository>()))
         {
             ControllerContext = new ControllerContext
             {
