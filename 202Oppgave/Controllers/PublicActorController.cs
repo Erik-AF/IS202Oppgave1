@@ -1,3 +1,4 @@
+using _202Oppgave.Services;
 
 using System.Security.Claims;
 using _202Oppgave.DataAccess.Repositories;
@@ -14,16 +15,16 @@ namespace _202Oppgave.Controllers;
 public class PublicActorController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly ProfileService _profileService;
     private readonly INeedRepository _needRepository;
 
     public PublicActorController(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager,
+        ProfileService profileService,
         INeedRepository needRepository)
     {
         _userManager = userManager;
-        _signInManager = signInManager;
+        _profileService = profileService;
         _needRepository = needRepository;
     }
 
@@ -92,22 +93,13 @@ public class PublicActorController : Controller
     [HttpGet]
     public async Task<IActionResult> Profile()
     {
-        var user = await _userManager.GetUserAsync(User);
-
-        if (user == null)
+        var model = await _profileService.GetAsync(User);
+        if (model == null)
             return Challenge();
-
-        var model = new ProfileViewModel
-        {
-            FullName = user.FullName,
-            PhoneNumber = user.PhoneNumber ?? string.Empty,
-            Email = user.Email ?? string.Empty
-        };
 
         return View(model);
     }
 
-    /// Validerer profilendringer, holder e-post og brukernavn like og fornyer innloggingen etter lagring.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Profile(ProfileViewModel model)
@@ -116,47 +108,24 @@ public class PublicActorController : Controller
             return View(model);
 
         var user = await _userManager.GetUserAsync(User);
-
         if (user == null)
             return Challenge();
 
-        var email = model.Email.Trim();
-
-        var existingUser = await _userManager.FindByEmailAsync(email);
-
-        if (existingUser != null && existingUser.Id != user.Id)
-        {
-            ModelState.AddModelError(
-                nameof(model.Email),
-                "E-postadressen er allerede i bruk.");
-
-            return View(model);
-        }
-
-        user.FullName = model.FullName.Trim();
-        user.PhoneNumber = model.PhoneNumber.Trim();
-
-        user.Email = email;
-        user.UserName = email;
-
-        var result = await _userManager.UpdateAsync(user);
-
+        var result = await _profileService.UpdateAsync(user, model);
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)
             {
-                ModelState.AddModelError(
-                    string.Empty,
-                    error.Description);
+                var field = error.Code == ProfileService.EmailAlreadyInUse
+                    ? nameof(model.Email)
+                    : string.Empty;
+                ModelState.AddModelError(field, error.Description);
             }
 
             return View(model);
         }
 
-        await _signInManager.RefreshSignInAsync(user);
-
         TempData["Success"] = "Profilen din er oppdatert.";
-
         return RedirectToAction(nameof(Profile));
     }
 }

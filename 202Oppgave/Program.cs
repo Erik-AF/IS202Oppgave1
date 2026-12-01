@@ -31,6 +31,7 @@ builder.Services.AddScoped<_202Oppgave.DataAccess.Repositories.IResourceReposito
 builder.Services.AddScoped<INeedRepository, NeedRepository>();
 
 builder.Services.AddScoped<IAllocationRepository, AllocationRepository>();
+builder.Services.AddScoped<ProfileService>();
 
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection")

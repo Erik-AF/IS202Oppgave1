@@ -1,3 +1,4 @@
+using _202Oppgave.Services;
 using _202Oppgave.DataAccess.Repositories;
 using _202Oppgave.Models.Authorization;
 using _202Oppgave.Models.Entities;
@@ -12,7 +13,7 @@ namespace _202Oppgave.Controllers;
 public class AdminController(
     INeedRepository needRepository,
     UserManager<ApplicationUser> userManager,
-    SignInManager<ApplicationUser> signInManager) : Controller
+    ProfileService profileService) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -29,17 +30,11 @@ public class AdminController(
     [HttpGet]
     public async Task<IActionResult> Profile()
     {
-        var user = await userManager.GetUserAsync(User);
-
-        if (user is null)
+        var model = await profileService.GetAsync(User);
+        if (model == null)
             return Challenge();
 
-        return View(new ProfileViewModel
-        {
-            FullName = user.FullName,
-            PhoneNumber = user.PhoneNumber ?? string.Empty,
-            Email = user.Email ?? string.Empty
-        });
+        return View(model);
     }
 
     [HttpPost]
@@ -50,39 +45,24 @@ public class AdminController(
             return View(model);
 
         var user = await userManager.GetUserAsync(User);
-
-        if (user is null)
+        if (user == null)
             return Challenge();
 
-        var email = model.Email.Trim();
-        var existingUser = await userManager.FindByEmailAsync(email);
-
-        if (existingUser is not null && existingUser.Id != user.Id)
-        {
-            ModelState.AddModelError(nameof(model.Email), "E-postadressen er allerede i bruk.");
-            return View(model);
-        }
-
-        user.FullName = model.FullName.Trim();
-        user.PhoneNumber = model.PhoneNumber.Trim();
-        user.Email = email;
-        user.UserName = email;
-
-        var result = await userManager.UpdateAsync(user);
-
+        var result = await profileService.UpdateAsync(user, model);
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)
             {
-                ModelState.AddModelError(string.Empty, error.Description);
+                var field = error.Code == ProfileService.EmailAlreadyInUse
+                    ? nameof(model.Email)
+                    : string.Empty;
+                ModelState.AddModelError(field, error.Description);
             }
 
             return View(model);
         }
 
-        await signInManager.RefreshSignInAsync(user);
         TempData["Success"] = "Profilen din er oppdatert.";
-
         return RedirectToAction(nameof(Profile));
     }
 }

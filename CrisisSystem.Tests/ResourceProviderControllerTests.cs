@@ -1,3 +1,4 @@
+using _202Oppgave.Services;
 using System.Security.Claims;
 using _202Oppgave.Controllers;
 using _202Oppgave.DataAccess.Repositories;
@@ -58,7 +59,10 @@ public class ResourceProviderControllerTests
                 new Claim(ClaimTypes.Role, role)
             }, "Test"))
         };
-        var controller = new ResourceProviderController(users.Object, signIn.Object, repository.Object)
+        var controller = new ResourceProviderController(
+            users.Object,
+            new ProfileService(users.Object, signIn.Object),
+            repository.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Mock.Of<ITempDataProvider>())
