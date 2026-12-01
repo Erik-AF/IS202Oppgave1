@@ -125,6 +125,7 @@ public class NeedController : Controller
         return View(model);
     }
 
+
     /// Kontrollerer eierskap og validering før eksisterende behov oppdateres.
     [Authorize]
     [HttpPost]
