@@ -1,0 +1,56 @@
+.admin-dashboard {
+    padding-block: 3rem;
+    color: #122b35;
+}
+
+.admin-dashboard > header p {
+    margin: 0 0 .35rem;
+    font-weight: 600;
+    color: #416258;
+}
+
+.admin-dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+    margin-block: 1.5rem;
+}
+
+.admin-dashboard-stats > div,
+.admin-dashboard-card {
+    padding: 1.25rem;
+    background: #fff;
+    border: 1px solid #d8e3db;
+    border-radius: .75rem;
+}
+
+.admin-dashboard-stats dd {
+    margin: .25rem 0 0;
+    color: #174b40;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.admin-dashboard-scroll {
+    overflow-x: auto;
+}
+
+.admin-dashboard table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-dashboard th,
+.admin-dashboard td {
+    padding: .75rem;
+    border-bottom: 1px solid #d8e3db;
+}
+
+.admin-dashboard thead {
+    background: #edf3ee;
+}
+
+.admin-dashboard td:nth-last-child(-n+2) {
+    white-space: nowrap;
+}
