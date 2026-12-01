@@ -206,6 +206,42 @@ public async Task Delete_NonExistingNeed_ShouldReturnNotFound()
     var result = await controller.Delete(999);
 
     Assert.IsType<NotFoundResult>(result);
+    
+}
+[Fact]
+public async Task Edit_ShouldSaveGeometryJson()
+{
+    var repository = new FakeNeedRepository();
+    repository.Needs.Add(new Need
+    {
+        Id = 1,
+        UserId = "user-123",
+        Type = "Mat",
+        Location = "Kristiansand",
+        Priority = NeedPriority.IkkeAkutt,
+        Deadline = DateTime.Today.AddDays(2),
+        Latitude = 58.1467,
+        Longitude = 7.9956
+    });
+
+    var controller = CreateController(repository);
+    var geometry = "{\"type\":\"Feature\",\"properties\":{\"radius\":500},\"geometry\":{\"type\":\"Point\",\"coordinates\":[7.9956,58.1467]}}";
+
+    var model = new NeedViewModel
+    {
+        Type = "Mat",
+        Location = "Kristiansand",
+        Priority = NeedPriority.IkkeAkutt,
+        Deadline = DateTime.Today.AddDays(2),
+        Latitude = 58.1467,
+        Longitude = 7.9956,
+        GeometryJson = geometry
+    };
+
+    await controller.Edit(1, model);
+
+    // Kartformen (her en sirkel med radius 500 m) skal være lagret
+    Assert.Equal(geometry, repository.Needs[0].GeometryJson);
 }
 
     private static NeedController CreateController(INeedRepository repository)

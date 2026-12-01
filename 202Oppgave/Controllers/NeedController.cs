@@ -103,7 +103,8 @@ public class NeedController : Controller
             Description = need.Description,
             Deadline = need.Deadline,
             Latitude = need.Latitude,
-            Longitude = need.Longitude
+            Longitude = need.Longitude,
+            GeometryJson = need.GeometryJson
         };
 
         ViewBag.NeedId = id;
@@ -138,6 +139,7 @@ public class NeedController : Controller
         need.Deadline = model.Deadline!.Value;
         need.Latitude = model.Latitude!.Value;
         need.Longitude = model.Longitude!.Value;
+        need.GeometryJson = model.GeometryJson;
 
         await _needRepository.UpdateAsync(need);
 
@@ -206,7 +208,8 @@ public class NeedController : Controller
             Description = need.Description,
             Deadline = need.Deadline,
             Latitude = need.Latitude,
-            Longitude = need.Longitude
+            Longitude = need.Longitude,
+            GeometryJson = need.GeometryJson
         };
     }
 }
