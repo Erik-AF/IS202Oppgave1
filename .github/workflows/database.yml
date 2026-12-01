@@ -1,0 +1,84 @@
+name: Database CI
+
+# Kjører når databasemodellen eller migreringene endres, og manuelt fra Actions-fanen
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '202Oppgave/Migrations/**'
+      - '202Oppgave/Models/Entities/**'
+      - '202Oppgave/DataAccess/**'
+      - '.github/workflows/database.yml'
+
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '202Oppgave/Migrations/**'
+      - '202Oppgave/Models/Entities/**'
+      - '202Oppgave/DataAccess/**'
+      - '.github/workflows/database.yml'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrations:
+    name: Test database migrations
+    runs-on: ubuntu-24.04
+
+    # En tom MariaDB 11, samme versjon som i AppHost
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: rootpassord
+          MARIADB_DATABASE: resourcesdb
+          MARIADB_USER: appuser
+          MARIADB_PASSWORD: testpassord
+        ports:
+          - 3306:3306
+        # Venter til databasen er klar før stegene starter
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      # Overstyrer tilkoblingen i appsettings.json, så EF kobler til databasen over
+      ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=resourcesdb;User=appuser;Password=testpassord
+      # dotnet-ef 9 kan kjøre på .NET 10
+      DOTNET_ROLL_FORWARD: Major
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version 9.0.*
+
+      - name: Restore and build
+        run: |
+          dotnet restore 202Oppgave/202Oppgave.csproj
+          dotnet build 202Oppgave/202Oppgave.csproj --no-restore
+
+      # Feiler hvis noen har endret entitetene uten å lage en ny migrering
+      - name: Check for missing migrations
+        run: dotnet ef migrations has-pending-model-changes --project 202Oppgave/202Oppgave.csproj --no-build
+
+      # Kjører alle migreringene mot en tom database, slik som ved første oppstart
+      - name: Apply all migrations
+        run: dotnet ef database update --project 202Oppgave/202Oppgave.csproj --no-build
+
+      # Viser hvilke migreringer som ble kjørt
+      - name: List applied migrations
+        run: dotnet ef migrations list --project 202Oppgave/202Oppgave.csproj --no-build
