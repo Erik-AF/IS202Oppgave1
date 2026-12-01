@@ -115,6 +115,38 @@ public class ResourceRepository : IResourceRepository
         return (categories, statuses, areas);
     }
 
+    public async Task<List<Resource>> GetAvailableAsync(
+        List<int>? resourceIds = null,
+        string? userId = null,
+        bool requireCoordinates = false)
+    {
+        var query = _context.Resources
+            .Where(r => r.Status == "Tilgjengelig");
+
+        if (resourceIds != null)
+            query = query.Where(r => resourceIds.Contains(r.Id));
+
+        if (userId != null)
+            query = query.Where(r => r.UserId == userId);
+
+        if (requireCoordinates)
+            query = query.Where(r => r.Latitude >= -90 && r.Latitude <= 90
+                && r.Longitude >= -180 && r.Longitude <= 180);
+
+        return await query
+            .Include(r => r.Category)
+            .OrderByDescending(r => r.Id)
+            .ToListAsync();
+    }
+
+    public async Task<bool> OwnsResourcesAsync(List<int> resourceIds, string userId)
+    {
+        var ids = resourceIds.Distinct().ToList();
+        var count = await _context.Resources
+            .CountAsync(r => ids.Contains(r.Id) && r.UserId == userId);
+        return count == ids.Count;
+    }
+
     public async Task<Resource?> GetByIdAsync(int id)
     {
         return await _context.Resources

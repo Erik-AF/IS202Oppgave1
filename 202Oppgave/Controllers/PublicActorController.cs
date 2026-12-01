@@ -38,10 +38,9 @@ public class PublicActorController : Controller
 
         ViewBag.FullName = user.FullName;
 
-        var allNeeds = await _needRepository.GetAllAsync();
-
         if (User.IsInRole(RoleNames.Admin))
         {
+            var allNeeds = await _needRepository.GetAllAsync();
             ViewData["AdminNeeds"] = allNeeds
                 .OrderByDescending(need => need.Priority == NeedPriority.Akutt)
                 .ThenBy(need => need.Deadline == default ? DateTime.MaxValue : need.Deadline)
@@ -49,9 +48,7 @@ public class PublicActorController : Controller
                 .ToList();
         }
 
-        var myNeeds = allNeeds
-            .Where(need => need.UserId == user.Id)
-            .ToList();
+        var myNeeds = await _needRepository.GetByUserIdAsync(user.Id);
 
         return View(myNeeds);
     }
@@ -65,11 +62,7 @@ public class PublicActorController : Controller
         if (string.IsNullOrWhiteSpace(userId))
             return Challenge();
 
-        var allNeeds = await _needRepository.GetAllAsync();
-
-        var myNeeds = allNeeds
-            .Where(need => need.UserId == userId)
-            .ToList();
+        var myNeeds = await _needRepository.GetByUserIdAsync(userId);
 
         return View(myNeeds);
     }

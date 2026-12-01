@@ -28,19 +28,25 @@ public class ResourceOfferTests
         allocations.Setup(r => r.ApproveAsync(10)).ReturnsAsync(true);
         allocations.Setup(r => r.RemoveAsync(10)).ReturnsAsync(7);
         var resources = new Mock<IResourceRepository>();
-        resources.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Resource>
-        {
-            new() { Id = 1, UserId = resourceOwner, Type = "Aggregat", Status = "Tilgjengelig" }
-        });
-        resources.Setup(r => r.GetByUserIdAsync("provider")).ReturnsAsync(new List<Resource>
-        {
-            new() { Id = 1, UserId = "provider", Type = "Aggregat", Status = "Tilgjengelig" },
-            new() { Id = 2, UserId = "provider", Type = "Bil", Status = "Reservert" }
-        });
+        resources.Setup(r => r.GetAllAsync()).Throws(new InvalidOperationException("Skal hente valgte ressurser."));
+        resources.Setup(r => r.OwnsResourcesAsync(It.IsAny<List<int>>(), It.IsAny<string>()))
+            .ReturnsAsync((List<int> ids, string owner) =>
+                ids.All(id => id == 1 && owner == resourceOwner));
+        resources.Setup(r => r.GetAvailableAsync(It.IsAny<List<int>>(), It.IsAny<string>(), false))
+            .ReturnsAsync((List<int>? ids, string? owner, bool coordinates) =>
+                new List<Resource>
+                {
+                    new() { Id = 1, UserId = resourceOwner, Type = "Aggregat", Status = "Tilgjengelig" }
+                }.Where(r => (ids == null || ids.Contains(r.Id))
+                    && (owner == null || r.UserId == owner)).ToList());
         var needs = new Mock<INeedRepository>();
         var need = new Need { Id = 7, UserId = needOwner, Type = "Strøm" };
         needs.Setup(r => r.GetByIdAsync(7)).ReturnsAsync(need);
-        needs.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Need> { need });
+        needs.Setup(r => r.GetForAllocationAsync(It.IsAny<bool>()))
+            .ReturnsAsync((bool requireOwner) =>
+                !requireOwner || !string.IsNullOrWhiteSpace(needOwner)
+                    ? new List<Need> { need }
+                    : new List<Need>());
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
             new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Role, role)

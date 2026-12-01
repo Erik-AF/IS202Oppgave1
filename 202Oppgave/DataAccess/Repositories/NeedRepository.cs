@@ -24,6 +24,22 @@ namespace _202Oppgave.DataAccess.Repositories
                 .Include(need => need.Allocations)
                 .ToListAsync();
         }
+        public async Task<List<Need>> GetByUserIdAsync(string userId)
+        {
+            return await _context.Needs
+                .Where(need => need.UserId == userId)
+                .Include(need => need.Allocations)
+                .ToListAsync();
+        }
+
+        public async Task<List<Need>> GetForAllocationAsync(bool requireOwner)
+        {
+            return await _context.Needs
+                .Where(need => !requireOwner || !string.IsNullOrWhiteSpace(need.UserId))
+                .OrderBy(need => need.Deadline)
+                .ToListAsync();
+        }
+
         public async Task<Need?> GetByIdAsync(int id)
         {
             return await _context.Needs

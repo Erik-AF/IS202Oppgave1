@@ -59,7 +59,8 @@ public class NearbyAllocationTests
         var allocations = new Mock<IAllocationRepository>();
         allocations.Setup(a => a.AllocateAsync(7, It.IsAny<List<int>>(), It.IsAny<string>())).ReturnsAsync(1);
         var resourceRepo = new Mock<IResourceRepository>();
-        resourceRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(resources);
+        resourceRepo.Setup(r => r.GetAvailableAsync(null, null, true)).ReturnsAsync(resources);
+        resourceRepo.Setup(r => r.GetAllAsync()).Throws(new InvalidOperationException("Skal hente tilgjengelige kandidater."));
         var needs = new Mock<INeedRepository>();
         needs.Setup(n => n.GetByIdAsync(7)).ReturnsAsync(exists ? Need() : null);
         var controller = new AllocationController(allocations.Object,resourceRepo.Object,needs.Object);

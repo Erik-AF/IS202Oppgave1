@@ -47,12 +47,12 @@ public class AllocationController : Controller
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
         var need = await _needRepo.GetByIdAsync(needId);
         if (need == null) return NotFound();
-        var resources = await _resourceRepo.GetByUserIdAsync(userId);
+        var resources = await _resourceRepo.GetAvailableAsync(userId: userId);
         var model = new AllocateViewModel
         {
             NeedId = needId,
             IsOffer = true,
-            Resources = resources.Where(r => r.Status == "Tilgjengelig").Select(ToModel).ToList(),
+            Resources = resources.Select(ToModel).ToList(),
             NeedOptions = new() { new SelectListItem { Value = needId.ToString(), Text = need.Type } }
         };
         if (string.IsNullOrWhiteSpace(need.UserId))
@@ -168,7 +168,8 @@ public class AllocationController : Controller
         if (need is null) return false;
         model.NeedTitle = need.Type;
         model.Location = need.Location;
-        var nearby = NearbyResourceSuggestions.Find(need, await _resourceRepo.GetAllAsync());
+        var nearby = NearbyResourceSuggestions.Find(need,
+            await _resourceRepo.GetAvailableAsync(requireCoordinates: true));
         model.CategoryOptions = nearby
             .Select(r => r.Category)
             .Where(c => !string.IsNullOrWhiteSpace(c))
@@ -233,25 +234,19 @@ public class AllocationController : Controller
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return false;
-        var resources = await _resourceRepo.GetAllAsync();
-        return ids.All(id => resources.Any(r => r.Id == id && r.UserId == userId));
+        return await _resourceRepo.OwnsResourcesAsync(ids, userId);
     }
 
     /// Gjenoppbygger ressurs- og behovsvalg, også etter valideringsfeil. Rollen bestemmer tilbudsmodus.
     private async Task FillAsync(AllocateViewModel model)
     {
         model.IsOffer = IsProvider;
-        var resources = await _resourceRepo.GetAllAsync();
-        model.Resources = resources
-            .Where(r => model.ResourceIds.Contains(r.Id) && r.Status == "Tilgjengelig"
-                && (!IsProvider || r.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier)))
-            .Select(ToModel)
-            .ToList();
+        var userId = IsProvider ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        var resources = await _resourceRepo.GetAvailableAsync(model.ResourceIds, userId);
+        model.Resources = resources.Select(ToModel).ToList();
 
-        var needs = await _needRepo.GetAllAsync();
+        var needs = await _needRepo.GetForAllocationAsync(IsProvider);
         model.NeedOptions = needs
-            .Where(n => !IsProvider || !string.IsNullOrWhiteSpace(n.UserId))
-            .OrderBy(n => n.Deadline)
             .Select(n => new SelectListItem
             {
                 Value = n.Id.ToString(),
