@@ -79,11 +79,39 @@ public class PublicActorControllerTests
             new() { Id = 3, UserId = null }
         });
 
+        repository.Setup(x => x.GetByUserIdAsync(user.Id)).ReturnsAsync(new List<Need>
+        {
+            new() { Id = 1, UserId = user.Id }
+        });
+
         var result = await controller.Index();
 
         var model = Assert.IsType<List<Need>>(Assert.IsType<ViewResult>(result).Model);
         Assert.Equal(1, Assert.Single(model).Id);
-        repository.Verify(x => x.GetAllAsync(), Times.Once);
+        repository.Verify(x => x.GetByUserIdAsync(user.Id), Times.Once);
+        repository.Verify(x => x.GetAllAsync(),
+            role == RoleNames.Admin ? Times.Once() : Times.Never());
+        if (role == RoleNames.Admin)
+            Assert.Equal(3, Assert.IsType<List<Need>>(controller.ViewData["AdminNeeds"]).Count);
+    }
+
+    [Theory]
+    [InlineData(RoleNames.PublicActor)]
+    [InlineData(RoleNames.Admin)]
+    public async Task Needs_ShouldFetchOnlyOwnNeeds(string role)
+    {
+        var (controller, _, _, repository, user) = Setup(role);
+        repository.Setup(x => x.GetByUserIdAsync(user.Id)).ReturnsAsync(new List<Need>
+        {
+            new() { Id = 1, UserId = user.Id }
+        });
+
+        var result = await controller.Needs();
+
+        var model = Assert.IsType<List<Need>>(Assert.IsType<ViewResult>(result).Model);
+        Assert.Equal(1, Assert.Single(model).Id);
+        repository.Verify(x => x.GetByUserIdAsync(user.Id), Times.Once);
+        repository.Verify(x => x.GetAllAsync(), Times.Never);
     }
 
     [Fact]

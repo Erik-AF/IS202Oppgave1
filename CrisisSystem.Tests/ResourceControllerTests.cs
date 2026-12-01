@@ -52,6 +52,19 @@ public class ResourceControllerTests
             throw new NotSupportedException("Filtervalg testes med et eget repository-oppsett.");
         }
 
+        public Task<List<Resource>> GetAvailableAsync(
+            List<int>? resourceIds = null,
+            string? userId = null,
+            bool requireCoordinates = false)
+        {
+            throw new NotSupportedException("Allokering testes med et eget repository-oppsett.");
+        }
+
+        public Task<bool> OwnsResourcesAsync(List<int> resourceIds, string userId)
+        {
+            throw new NotSupportedException("Allokering testes med et eget repository-oppsett.");
+        }
+
         public Task<Resource?> GetByIdAsync(int id)
         {
             return Task.FromResult(

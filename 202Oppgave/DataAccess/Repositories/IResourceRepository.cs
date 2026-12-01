@@ -22,6 +22,13 @@ public interface IResourceRepository
 
     Task<(List<string> Categories, List<string> Statuses, List<string> Areas)> GetFilterOptionsAsync();
 
+    Task<List<Resource>> GetAvailableAsync(
+        List<int>? resourceIds = null,
+        string? userId = null,
+        bool requireCoordinates = false);
+
+    Task<bool> OwnsResourcesAsync(List<int> resourceIds, string userId);
+
     Task<Resource?> GetByIdAsync(int id);
 
     /// Henter brukerens ressurser med kategori, sortert etter synkende ID.

@@ -28,6 +28,19 @@ public class NeedControllerTests
             return Task.FromResult(Needs.ToList());
         }
 
+        public Task<List<Need>> GetByUserIdAsync(string userId)
+        {
+            return Task.FromResult(Needs.Where(n => n.UserId == userId).ToList());
+        }
+
+        public Task<List<Need>> GetForAllocationAsync(bool requireOwner)
+        {
+            return Task.FromResult(Needs
+                .Where(n => !requireOwner || !string.IsNullOrWhiteSpace(n.UserId))
+                .OrderBy(n => n.Deadline)
+                .ToList());
+        }
+
         public Task<Need?> GetByIdAsync(int id)
         {
             return Task.FromResult(
