@@ -6,7 +6,7 @@
     <div class="container provider-nav-links">
 
         <a asp-controller="PublicActor"
-           asp-action="Index"
+           asp-controller='@(User.IsInRole("Admin") ? "Admin" : "PublicActor")'.
            class="@(currentAction == "Index" ? "active" : "")"
            aria-current="@(currentAction == "Index" ? "page" : null)">
             <i class="bi bi-grid-1x2" aria-hidden="true"></i>
@@ -21,8 +21,8 @@
             Administrer behov
         </a>
 
-        <a asp-controller="PublicActor"
-           asp-action="Profile"
+        <a asp-controller='@(User.IsInRole("Admin") ? "Admin" : "PublicActor")'
+           asp-controller="PublicActor"
            class="@(currentAction == "Profile" ? "active" : "")"
            aria-current="@(currentAction == "Profile" ? "page" : null)">
             <i class="bi bi-person-gear" aria-hidden="true"></i>

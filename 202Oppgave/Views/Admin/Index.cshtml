@@ -1,0 +1,184 @@
+@using _202Oppgave.Models.Authorization
+@using _202Oppgave.ViewModels
+@using Microsoft.EntityFrameworkCore
+@inject _202Oppgave.DataAccess.ApplicationDbContext Database
+@model IReadOnlyList<_202Oppgave.Models.Entities.Need>
+
+@{
+    if (!User.IsInRole(RoleNames.Admin))
+    {
+        return;
+    }
+
+    var selectedTable = Context.Request.Query["tabell"].ToString() switch
+    {
+        "brukere" => "brukere",
+        "ressurser" => "ressurser",
+        _ => "behov"
+    };
+
+    var cancellationToken = Context.RequestAborted;
+    var users = selectedTable == "brukere"
+        ? await Database.Users
+            .OrderBy(user => user.FullName)
+            .ThenBy(user => user.Email)
+            .Select(user => new { user.FullName, user.Email })
+            .ToListAsync(cancellationToken)
+        : null;
+
+    var resources = selectedTable == "ressurser"
+        ? await Database.Resources
+            .OrderByDescending(resource => resource.CreatedAt)
+            .ThenByDescending(resource => resource.Id)
+            .Select(resource => new
+            {
+                resource.Type,
+                CategoryName = resource.Category == null ? null : resource.Category.Name,
+                resource.Status
+            })
+            .ToListAsync(cancellationToken)
+        : null;
+
+    var cards = new[]
+    {
+        (Label: "Brukere", Key: "brukere",
+            Count: users?.Count ?? await Database.Users.CountAsync(cancellationToken)),
+        (Label: "Behov", Key: "behov", Count: Model.Count),
+        (Label: "Ressurser", Key: "ressurser",
+            Count: resources?.Count ?? await Database.Resources.CountAsync(cancellationToken))
+    };
+}
+<nav class="provider-nav" aria-label="Min side for administrator">
+    <div class="container provider-nav-links">
+        <a asp-controller="Admin" asp-action="Index"
+           class="active" aria-current="page">
+            <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+            Oversikt
+        </a>
+        <a asp-controller="Admin" asp-action="Profile">
+            <i class="bi bi-person-gear" aria-hidden="true"></i>
+            Profil og innstillinger
+        </a>
+    </div>
+</nav>
+<section class="container admin-dashboard" aria-labelledby="admin-dashboard-heading">
+    
+    <header>
+        <h2 id="admin-dashboard-heading">Administrasjonsoversikt</h2>
+    </header>
+
+    <div class="admin-dashboard-stats">
+        @foreach (var card in cards)
+        {
+            <div>
+                <a asp-controller="Admin"
+                   asp-action="Index"
+                   asp-route-tabell="@card.Key"
+                   asp-fragment="admin-dashboard-heading"
+                   aria-current="@(selectedTable == card.Key ? "true" : null)">
+                    @card.Label
+                    <strong style="display: block; font-size: 2rem;">@card.Count</strong>
+                </a>
+            </div>
+        }
+    </div>
+
+    <section class="admin-dashboard-card" aria-labelledby="admin-table-heading">
+        <h3 id="admin-table-heading">@(cards.Single(card => card.Key == selectedTable).Label)</h3>
+
+        @if (users is { Count: 0 } || resources is { Count: 0 }
+                                   || (selectedTable == "behov" && Model.Count == 0))
+        {
+            <p>Ingen registreringer å vise.</p>
+        }
+        else
+        {
+            <div class="admin-dashboard-scroll" tabindex="0" role="region"
+                 aria-labelledby="admin-table-heading">
+                @if (users is not null)
+                {
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Navn</th>
+                            <th scope="col">E-post</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var user in users)
+                        {
+                            <tr>
+                                <td>@(string.IsNullOrWhiteSpace(user.FullName) ? "–" : user.FullName)</td>
+                                <td>@user.Email</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+                else if (resources is not null)
+                {
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Ressurs</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var resource in resources)
+                        {
+                            <tr>
+                                <td>@resource.Type</td>
+                                <td>@(resource.CategoryName ?? "–")</td>
+                                <td>@resource.Status</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Behov</th>
+                            <th scope="col">Sted</th>
+                            <th scope="col">Prioritet</th>
+                            <th scope="col">Tildeling</th>
+                            <th scope="col">Registrert</th>
+                            <th scope="col">Frist</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var need in Model)
+                        {
+                            var allocationStatus = need.Allocations.Any(a => a.State == "Bekreftet")
+                                ? "Ressurs tildelt"
+                                : need.Allocations.Any(a => a.State == "Forespurt")
+                                    ? "Venter på godkjenning"
+                                    : "Ingen tildeling";
+
+                            <tr>
+                                <th scope="row">
+                                    <a asp-controller="Need" asp-action="Confirmation"
+                                       asp-route-id="@need.Id">@need.Type</a>
+                                </th>
+                                <td>@need.Location</td>
+                                <td>@(need.Priority == NeedPriority.Akutt ? "Akutt" : "Ikke akutt")</td>
+                                <td>@allocationStatus</td>
+                                <td>@need.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                <td>@(need.Deadline == default ? "–" : need.Deadline.ToString("dd.MM.yyyy"))</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        }
+    </section>
+</section>
+@section Head {
+    <link rel="stylesheet" href="~/css/resource-provider.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true" />
+}
