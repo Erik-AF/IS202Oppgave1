@@ -156,6 +156,43 @@
                         </tbody>
                     </table>
                 }
+                else
+                {
+                    <table>
+                        <thead>
+                        <tr>
+                            <th scope="col">Behov</th>
+                            <th scope="col">Sted</th>
+                            <th scope="col">Prioritet</th>
+                            <th scope="col">Tildeling</th>
+                            <th scope="col">Registrert</th>
+                            <th scope="col">Frist</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var need in Model)
+                        {
+                            var allocationStatus = need.Allocations.Any(a => a.State == "Bekreftet")
+                                ? "Ressurs tildelt"
+                                : need.Allocations.Any(a => a.State == "Forespurt")
+                                    ? "Venter på godkjenning"
+                                    : "Ingen tildeling";
+
+                            <tr>
+                                <th scope="row">
+                                    <a asp-controller="Need" asp-action="Confirmation"
+                                       asp-route-id="@need.Id">@need.Type</a>
+                                </th>
+                                <td>@need.Location</td>
+                                <td>@(need.Priority == NeedPriority.Akutt ? "Akutt" : "Ikke akutt")</td>
+                                <td>@allocationStatus</td>
+                                <td>@need.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                <td>@(need.Deadline == default ? "–" : need.Deadline.ToString("dd.MM.yyyy"))</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
             </div>
         }
     </section>
