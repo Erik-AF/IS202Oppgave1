@@ -101,27 +101,7 @@
         {
             <div class="admin-dashboard-scroll" tabindex="0" role="region"
                  aria-labelledby="admin-table-heading">
-                @if (users is not null)
-                {
-                    <table>
-                        <thead>
-                        <tr>
-                            <th scope="col">Navn</th>
-                            <th scope="col">E-post</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @foreach (var user in users)
-                        {
-                            <tr>
-                                <td>@(string.IsNullOrWhiteSpace(user.FullName) ? "–" : user.FullName)</td>
-                                <td>@user.Email</td>
-                            </tr>
-                        }
-                        </tbody>
-                    </table>
-                }
-                else if (resources is not null)
+                                @if (users is not null)
                 {
                     <table>
                         <thead>
@@ -154,38 +134,23 @@
                         </tbody>
                     </table>
                 }
-                else
+                else if (resources is not null)
                 {
                     <table>
                         <thead>
                         <tr>
-                            <th scope="col">Behov</th>
-                            <th scope="col">Sted</th>
-                            <th scope="col">Prioritet</th>
-                            <th scope="col">Tildeling</th>
-                            <th scope="col">Registrert</th>
-                            <th scope="col">Frist</th>
+                            <th scope="col">Ressurs</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Status</th>
                         </tr>
                         </thead>
                         <tbody>
-                        @foreach (var need in Model)
+                        @foreach (var resource in resources)
                         {
-                            var allocationStatus = need.Allocations.Any(a => a.State == "Bekreftet")
-                                ? "Ressurs tildelt"
-                                : need.Allocations.Any(a => a.State == "Forespurt")
-                                    ? "Venter på godkjenning"
-                                    : "Ingen tildeling";
-
                             <tr>
-                                <th scope="row">
-                                    <a asp-controller="Need" asp-action="Confirmation"
-                                       asp-route-id="@need.Id">@need.Type</a>
-                                </th>
-                                <td>@need.Location</td>
-                                <td>@(need.Priority == NeedPriority.Akutt ? "Akutt" : "Ikke akutt")</td>
-                                <td>@allocationStatus</td>
-                                <td>@need.CreatedAt.ToString("dd.MM.yyyy")</td>
-                                <td>@(need.Deadline == default ? "–" : need.Deadline.ToString("dd.MM.yyyy"))</td>
+                                <td>@resource.Type</td>
+                                <td>@(resource.CategoryName ?? "–")</td>
+                                <td>@resource.Status</td>
                             </tr>
                         }
                         </tbody>
