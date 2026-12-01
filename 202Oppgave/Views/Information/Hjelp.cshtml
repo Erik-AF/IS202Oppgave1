@@ -1,18 +1,90 @@
 @{
     ViewData["Title"] = "Spørsmål og svar";
 }
-<section class="information-hero"><div class="container">
-    <nav class="information-breadcrumb" aria-label="Brødsmuler"><a asp-controller="Home" asp-action="Index">Hjem</a><span aria-hidden="true">/</span><span aria-current="page">Hjelp</span></nav><p class="eyebrow">Hjelp og veiledning</p><h1>God oversikt.<br />Enklere å bidra.</h1><p class="lead">Her finner du svar på hvordan du kommer i gang, bruker kartet og holder opplysningene oppdatert.</p></div></section>
-<section class="container editorial-section">
 
-    <div class="faq-list">
-        <details open><summary>Hvordan kommer jeg i gang?</summary><p><a asp-controller="Account" asp-action="Register">Opprett en bruker</a> og velg om du er ressursleverandør eller offentlig aktør. Deretter kan du logge inn og bruke funksjonene rollen din gir tilgang til.</p></details>
-        <details><summary>Hvordan registrerer jeg en ressurs?</summary><p>Velg «Registrer ressurs», fyll inn kategori, tittel og beskrivelse. Velg plasseringen på kartet, og registrer ressursen. Du kan også legge til et bilde.</p></details>
-        <details><summary>Hvordan melder jeg inn et behov?</summary><p>Åpne «Min side» og velg «Registrer behov». Beskriv hva som trengs, hvor hjelpen skal frem, prioritet og frist. Marker stedet eller området i kartet før du sender skjemaet.</p></details>
-        <details><summary>Kan jeg tegne et område i kartet?</summary><p>Ja. Registreringskartet har verktøy for punkter og former. Bruk tegneverktøyene langs kanten av kartet. Skjemaet lagrer markeringen sammen med opplysningene.</p></details>
-        <details><summary>Hva betyr fargene?</summary><p>Rødt viser akutte behov, gult viser behov som ikke er akutte, grønt viser tilgjengelige ressurser og blått viser offentlige aktører. Klikk på markeringen for å lese mer.</p></details>
-        <details><summary>Hvordan endrer eller sletter jeg en registrering?</summary><p>Åpne registreringen gjennom «Se detaljer». Velg «Rediger» for å oppdatere opplysninger. «Slett» ber om bekreftelse før registreringen fjernes.</p></details>
-        <details><summary>Hvor finner jeg kontaktinformasjon?</summary><p>Åpne detaljsiden til ressursen. Her vises kontaktopplysningene fra leverandørens profil, slik at dere kan avtale bruk og tilgjengelighet direkte.</p></details>
+<section class="information-hero">
+    <div class="container">
+        <nav class="information-breadcrumb" aria-label="Brødsmuler">
+            <a asp-controller="Home" asp-action="Index">Hjem</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Hjelp</span>
+        </nav>
+        <p class="eyebrow">Hjelp og veiledning</p>
+        <h1>God oversikt.<br />Enklere å bidra.</h1>
+        <p class="lead">
+            Her finner du svar på hvordan du kommer i gang, bruker kartet
+            og holder opplysningene oppdatert.
+        </p>
     </div>
 </section>
-<section class="join-section"><div class="container"><div><p class="eyebrow">Lurer du fortsatt på noe?</p><h2>Vi hjelper deg videre.</h2></div><a class="btn btn-signal" asp-action="Kontakt">Kontakt oss ↗</a></div></section>
+
+<section class="container editorial-section">
+    <div class="faq-list">
+        <details open>
+            <summary>Hvordan kommer jeg i gang?</summary>
+            <p>
+                <a asp-controller="Account" asp-action="Register">Opprett en bruker</a>og velg om du er
+                ressursleverandør eller offentlig aktør. Deretter kan du logge inn og bruke funksjonene
+                rollen din gir tilgang til.
+            </p>
+        </details>
+
+        <details>
+            <summary>Hvordan registrerer jeg en ressurs?</summary>
+            <p>
+                Velg «Registrer ressurs», fyll inn kategori, type, beskrivelse og kontaktopplysninger.
+                Velg plasseringen på kartet, og registrer ressursen. Du kan også legge til et bilde.
+            </p>
+        </details>
+
+        <details>
+            <summary>Hvordan melder jeg inn et behov?</summary>
+            <p>
+                Åpne «Behov» og velg «Registrer nytt behov». Beskriv hva som trengs, hvor hjelpen skal
+                frem, prioritet og frist. Marker stedet eller området i kartet før du sender skjemaet.
+            </p>
+        </details>
+
+        <details>
+            <summary>Kan jeg tegne et område i kartet?</summary>
+            <p>
+                Ja. Registreringskartet har verktøy for punkter og former. Bruk tegneverktøyene langs
+                kanten av kartet. Skjemaet lagrer markeringen sammen med opplysningene.
+            </p>
+        </details>
+
+        <details>
+            <summary>Hva betyr fargene?</summary>
+            <p>
+                Rødt viser akutte behov, gult viser behov som ikke er akutte, grønt viser tilgjengelige
+                ressurser og blått viser offentlige aktører. Klikk på markeringen for å lese mer.
+            </p>
+        </details>
+
+        <details>
+            <summary>Hvordan endrer eller sletter jeg en registrering?</summary>
+            <p>
+                Åpne registreringen gjennom «Se detaljer». Velg «Rediger» for å oppdatere opplysninger.
+                «Slett» ber om bekreftelse før registreringen fjernes.
+            </p>
+        </details>
+
+        <details>
+            <summary>Hvor finner jeg kontaktinformasjon?</summary>
+            <p>
+                Åpne detaljsiden til ressursen. Her vises kontaktopplysningene leverandøren har
+                registrert, slik at dere kan avtale bruk og tilgjengelighet direkte.
+            </p>
+        </details>
+    </div>
+</section>
+
+<section class="join-section">
+    <div class="container">
+        <div>
+            <p class="eyebrow">Lurer du fortsatt på noe?</p>
+            <h2>Vi hjelper deg videre.</h2>
+        </div>
+        <a class="btn btn-signal" asp-action="Kontakt">Kontakt oss ↗</a>
+    </div>
+</section>
