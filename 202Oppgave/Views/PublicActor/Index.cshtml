@@ -55,12 +55,6 @@
                         <p>Oversikt over nylig registrerte behov.</p>
                     </div>
 
-                    <a asp-controller="PublicActor"
-                       asp-action="Needs"
-                       class="provider-page-button">
-                        Se alle behov
-                        <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-                    </a>
                 </div>
 
                 @if (Model != null && Model.Any())
@@ -116,12 +110,6 @@
                             Når du registrerer et behov, vil det vises her.
                         </p>
 
-                        <a asp-controller="Need"
-                           asp-action="Create"
-                           class="provider-page-button">
-                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                            Registrer behov
-                        </a>
                     </div>
                 }
 
