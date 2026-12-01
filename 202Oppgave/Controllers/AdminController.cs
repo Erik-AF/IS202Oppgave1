@@ -5,6 +5,7 @@ using _202Oppgave.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using _202Oppgave.Services;
 
 namespace _202Oppgave.Controllers;
 
@@ -24,6 +25,32 @@ public class AdminController(
             .ThenBy(need => need.Deadline == default ? DateTime.MaxValue : need.Deadline)
             .ThenByDescending(need => need.CreatedAt)
             .ToList());
+    }
+    
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteUser(
+        string id,
+        [FromServices] IUserDeletionService userDeletion)
+    {
+        var user = await userManager.FindByIdAsync(id);
+
+        if (user is null)
+            return NotFound();
+
+        if (user.Id == userManager.GetUserId(User))
+        {
+            TempData["AdminMessage"] = "Du kan ikke slette din egen konto her. Bruk Profil og innstillinger.";
+            return RedirectToAction(nameof(Index), new { tabell = "brukere" });
+        }
+
+        var deleted = await userDeletion.DeleteUserAsync(user);
+
+        TempData["AdminMessage"] = deleted
+            ? $"{user.Email} og alt brukeren hadde registrert er slettet."
+            : "Noe gikk galt. Brukeren ble ikke slettet.";
+
+        return RedirectToAction(nameof(Index), new { tabell = "brukere" });
     }
 
     [HttpGet]

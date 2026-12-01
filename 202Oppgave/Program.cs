@@ -30,6 +30,8 @@ builder.Services.AddScoped<_202Oppgave.DataAccess.Repositories.IResourceReposito
 
 builder.Services.AddScoped<INeedRepository, NeedRepository>();
 
+builder.Services.AddScoped<IUserDeletionService, UserDeletionService>();
+
 builder.Services.AddScoped<IAllocationRepository, AllocationRepository>();
 
 var connectionString = builder.Configuration
