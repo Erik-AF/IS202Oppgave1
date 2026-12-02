@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 namespace _202Oppgave.Controllers;
 
-/// Viser kartoversikten, håndterer separate kartpunkter i minnet og slår opp adresser hos Kartverket.
+/// Viser kartoversikten og slår opp adresser hos Kartverket.
 public class KartController : Controller
 {
     [HttpGet]
