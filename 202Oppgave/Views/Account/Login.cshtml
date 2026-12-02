@@ -3,16 +3,6 @@
 
 @{
     ViewData["Title"] = "Logg inn";
-
-    var requiresLoginForMyPage =
-        Model?.ReturnUrl?.StartsWith(
-            "/ResourceProvider",
-            StringComparison.OrdinalIgnoreCase) == true;
-}
-
-@if (requiresLoginForMyPage)
-{
-
 }
 
 <section class="auth-card auth-card--login"
