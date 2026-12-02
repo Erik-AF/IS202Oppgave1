@@ -1,4 +1,4 @@
-# Koordinert — Group 7
+# Ko/ordinert — Group 7
 
 Koordinert is an ASP.NET Core MVC web application developed by **Group 7** at the University of Agder. It supports coordination between public actors and resource providers during crises by showing needs, available resources and geographical locations.
 
@@ -132,8 +132,7 @@ Authenticator-based two-factor authentication is mandatory for `Admin` and `Publ
 
 ## Test Data — Available Resources
 
-A proposed sample dataset is provided in [Testdata — Available Resources](Testscenarioer.md) for development and manual testing. These are **example records**, not confirmed preloaded resources in the running application.
-
+A proposed sample dataset is provided in [Testdata — Available Resources](Testscenarioer.md) for development and manual testing. 
 ## System Architecture
 
 The application is a single **ASP.NET Core MVC application (.NET 10)** with server-rendered Razor views. Controllers use repositories and **Entity Framework Core 9 / Pomelo** to store resources, needs, categories, allocations and resource images in **MariaDB 11**. **ASP.NET Core Identity** stores accounts and roles in the same database and provides cookie authentication.
@@ -166,6 +165,7 @@ The system supports direct allocation and provider offers that must be approved 
 See [System Architecture](SystemArchitecture.md) for the component diagram, data relationships, access control, request flows and current storage limitations.
 
 ## Project Structure
+<details>
 
 ```text
 IS202Oppgave1/
@@ -196,6 +196,7 @@ IS202Oppgave1/
 ├── SystemArchitecture.md
 └── Testscenarioer.md
 ```
+</details>
 
 ## Automated Tests and Continuous Integration
 
