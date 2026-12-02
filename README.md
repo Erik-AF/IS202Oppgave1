@@ -1,4 +1,4 @@
-# Koordinert — Group 7
+# Ko/ordinert — Group 7
 
 Koordinert is an ASP.NET Core MVC web application developed by **Group 7** at the University of Agder. It supports coordination between public actors and resource providers during crises by showing needs, available resources and geographical locations.
 
@@ -63,7 +63,7 @@ During development, Windows Smart App Control (SAC) blocked locally compiled .NE
 
 1. Start Docker Desktop.
 2. Open a terminal in the repository root, where `compose.yaml` is located.
-4. Run:
+3. Run:
 
    ```bash
    docker compose up --build
@@ -75,7 +75,7 @@ During development, Windows Smart App Control (SAC) blocked locally compiled .NE
    docker compose up -d --build
    ```
 
-5. Wait for MariaDB and the web application to start, then open [http://localhost:5027](http://localhost:5027).
+4. Wait for MariaDB and the web application to start, then open [http://localhost:5027](http://localhost:5027).
 
 Docker Compose builds the MVC application using the existing Dockerfile, waits for MariaDB to become healthy, and initializes file ownership for the Data Protection volume. EF Core applies database migrations at application startup.
 
@@ -122,18 +122,25 @@ The following demo accounts are intended for local development and manual testin
 |---|---|---|---|
 | Public actor | Register a crisis-related need | publicactor@example.com |!RedSideraptors1|
 | Resource provider | Register an available resource | provider@example.com | !RiverScuttle1 |
-| Admin | Can do All | admin@example.com |!blueSideGromp1 |
+| Admin | Manage users and coordinate resources and needs | admin@example.com |!blueSideGromp1 |
+
+The startup code currently seeds these demo accounts without an environment check. The checked-in database credentials are also intended for local development. Do not expose this prototype to production environments without changing the credential and seeding configuration.
+
+### Two-factor authentication (2FA)
+
+Authenticator-based two-factor authentication is mandatory for `Admin` and `PublicActor` and optional for `ResourceProvider`. On first login, users with mandatory 2FA who have not enrolled are redirected to security settings to set up an authenticator app. Once enrolled, sign-in supports authenticator codes, recovery codes and remembering a device for eight hours. Mandatory 2FA cannot be disabled through security settings.
+
 ## Test Data — Available Resources
 
-A proposed sample dataset is provided in [Testdata — Available Resources](Testscenarioer.md) for development and manual testing. These are **example records**, not confirmed preloaded resources in the running application.
-
+A proposed sample dataset is provided in [Testdata — Available Resources](Testscenarioer.md) for development and manual testing. 
 ## System Architecture
 
-The application is a single **ASP.NET Core MVC application (.NET 10)** with server-rendered Razor views. Controllers use repositories and **Entity Framework Core 9 / Pomelo** to store resources, needs, categories and allocations in **MariaDB 11**. **ASP.NET Core Identity** stores accounts and roles in the same database and provides cookie authentication.
+The application is a single **ASP.NET Core MVC application (.NET 10)** with server-rendered Razor views. Controllers use repositories and **Entity Framework Core 9 / Pomelo** to store resources, needs, categories, allocations and resource images in **MariaDB 11**. **ASP.NET Core Identity** stores accounts and roles in the same database and provides cookie authentication.
 
 ```text
 Browser (Razor HTML, CSS, JavaScript and Leaflet)
-    -> MVC controllers -> repositories / Identity
+    -> routing -> authentication -> MFA middleware -> authorization
+    -> MVC controllers -> repositories / Identity / services
     -> ApplicationDbContext -> MariaDB
 ```
 
@@ -143,36 +150,70 @@ Both **Docker Compose** and **.NET Aspire AppHost** start the web application an
 
 | Docker Compose volume | Purpose |
 |---|---|
-| `mariadb-data` | Database records and user accounts |
-| `ressursbilder` | Uploaded resource photos (their paths are stored in the database) |
+| `mariadb-data` | Database records, user accounts and new resource images |
+| `ressursbilder` | Legacy filesystem-based resource photos |
 | `dataprotection-keys` | ASP.NET Core Data Protection keys used for authentication cookies and security tokens |
 
 Docker Compose uses a MariaDB health check and a lightweight Alpine Linux initialization container (`init-permissions`) to set file ownership for the Data Protection volume before the MVC application starts. This avoids manual permission changes on newly created volumes.
 
-The Aspire AppHost also defines named volumes for database records and uploaded resource images.
+Both Docker Compose and Aspire explicitly mount `mariadb-data` at `/var/lib/mysql` and `ressursbilder` at `/app/wwwroot/uploads`. Aspire additionally uses `ContainerLifetime.Persistent` for MariaDB, but does not explicitly mount a Data Protection keys volume or configure a database-readiness dependency.
 
-The system supports direct allocation and provider offers that must be approved by the need's authorized owner or an admin. The main map reads persisted resources and needs through JSON endpoints. All resource and need locations are stored in MariaDB. The map retrieves geographical data exclusively trough the /Resource/Geo and /Need/Geo endpoints.. AppHost does not explicitly define a named MariaDB data volume.
+New resource images are stored as binary data in MariaDB using the `ResourceImage` entity. `ImagePath` points to `/Resource/Image/{id}`, where `id` is the resource ID. The upload volume remains for compatibility with older filesystem-based images.
+
+The system supports direct allocation and provider offers that must be approved by the need's authorized owner or an admin. The main map reads persisted resources and needs through JSON endpoints. All resource and need locations are stored in MariaDB. The main map retrieves persisted geographical data through `/Resource/Geo` and `/Need/Geo`. Resource geographic data is role-protected, while need geographic data is publicly accessible. Administrators have a dedicated dashboard and user management; ownership restrictions still apply to certain operations.
 
 See [System Architecture](SystemArchitecture.md) for the component diagram, data relationships, access control, request flows and current storage limitations.
 
 ## Project Structure
+<details>
 
 ```text
 IS202Oppgave1/
-├── 202Oppgave/                      # The web application (ASP.NET Core MVC)
+├── .github/workflows/              # Build, test and database migration CI
+├── 202Oppgave/                      # ASP.NET Core MVC web application
 │   ├── Controllers/
+│   ├── DataAccess/Repositories/
+│   ├── Middleware/
+│   ├── Migrations/
 │   ├── Models/
+│   │   ├── Authorization/
+│   │   └── Entities/
+│   ├── Services/
+│   ├── ViewComponents/
 │   ├── ViewModels/
 │   ├── Views/
 │   ├── wwwroot/
+│   ├── Program.cs
+│   ├── appsettings.json
+│   ├── 202Oppgave.csproj
 │   └── Dockerfile
+├── CrisisSystem.Tests/             # Automated tests
 ├── IS202Oppgave11.AppHost/          # .NET Aspire orchestration
-├── IS202Oppgave11.ServiceDefaults/  # Shared Aspire configuration
-├── compose.yaml                    # Docker Compose orchestration
+├── IS202Oppgave11.ServiceDefaults/  # Shared configuration (currently not enabled)
+├── IS202Oppgave1.slnx
+├── compose.yaml
 ├── README.md
 ├── SystemArchitecture.md
 └── Testscenarioer.md
 ```
+</details>
+
+## Automated Tests and Continuous Integration
+
+`CrisisSystem.Tests` targets .NET 10 and uses xUnit and Moq. Tests cover controllers, form validation, ownership, login/2FA form validation, nearby resource suggestions, provider offers, map functionality and user deletion.
+
+With the .NET 10 SDK installed, run from the repository root:
+
+```bash
+dotnet test CrisisSystem.Tests/CrisisSystem.Tests.csproj
+```
+
+Manual test scenarios are documented in [Testscenarioer.md](Testscenarioer.md).
+
+GitHub Actions provides two workflows:
+
+- [.NET CI](.github/workflows/dotnet-desktop.yml) restores and builds the solution in Release mode and runs the automated tests on pushes and pull requests targeting `main`, and on manual dispatch.
+- [Database CI](.github/workflows/database.yml) checks for pending EF Core model changes and applies migrations to an empty MariaDB 11 database on relevant pushes and pull requests targeting `main`, and on manual dispatch.
 
 ## Code Documentation
 
